@@ -1,5 +1,5 @@
 // Authenticated Qwen text tasks. Geometry and edits run in the browser.
-const ROOM_KEYS = ["entrance", "foyer", "master-bedroom", "guest-bedroom", "kids-bedroom", "bedroom", "ensuite", "bathroom", "kitchen", "dining", "living",
+const ROOM_KEYS = ["puja-room", "servant-room", "dry-balcony", "utility-yard", "light-well", "air-shaft", "vestibule", "corridor", "landing", "sunroom", "drawing-room", "lounge", "verandah", "terrace", "entrance", "foyer", "master-bedroom", "guest-bedroom", "kids-bedroom", "bedroom", "ensuite", "bathroom", "kitchen", "dining", "living",
   "home-office", "study", "library", "laundry", "pantry", "garage", "home-gym", "media-room", "playroom", "outdoor", "circulation"];
 const FEATURES = ["office", "study", "library", "laundry", "pantry", "mudroom", "storage", "gym", "media", "playroom", "nursery", "kids", "guest", "walkin",
   "ensuite", "patio", "deck", "porch", "garden", "island", "foyer", "dining", "family", "nook"];
@@ -29,13 +29,13 @@ const ACTION = S("OBJECT", {
     roomType: S("STRING", { description: "for add_room: e.g. bedroom, home office, laundry room" }),
     direction: S("STRING", { enum: ["bigger", "smaller", "wider", "narrower", "longer", "shorter", "north", "south", "east", "west"] }),
     amountFt: S("NUMBER"),
-    openingKind: S("STRING", { enum: ["door", "window", "archway", "main entrance"] }),
+    openingKind: S("STRING", { enum: ["door", "window", "archway", "main entrance", "french-door", "pocket-door", "bi-fold-door", "ventilator", "corner-window", "service-door"] }),
     side: S("STRING", { enum: ["north", "south", "east", "west"] }),
     newName: S("STRING"),
   },
   required: ["action"],
 });
-const COMMAND_SCHEMA = S("OBJECT", { properties: { actions: S("ARRAY", { items: ACTION }) }, required: ["actions"] });
+const COMMAND_SCHEMA = S("OBJECT", { properties: { answerKind: S("STRING",{enum:["rooms","dimensions","plot","checks","furniture","study","cost","clarify","unknown"]}), subject: S("STRING"), actions: S("ARRAY", { items: ACTION }) }, required: ["actions", "answerKind"] });
 const REPAIR_SCHEMA = S("OBJECT", { properties: { ideas: S("ARRAY", { items: S("OBJECT", { properties: { why: S("STRING"), actions: S("ARRAY", { items: ACTION }) }, required: ["why", "actions"] }) }) }, required: ["ideas"] });
 const EXPLAIN_SCHEMA = S("OBJECT", { properties: { text: S("STRING") }, required: ["text"] });
 
@@ -55,7 +55,7 @@ Description: """${b.text}"""`,
   command: {
     schema: COMMAND_SCHEMA,
     prompt: (b) => `You edit a home floor plan by choosing actions from a fixed list. Use room names exactly as they appear in the plan.
-Split a request into several actions if needed. Directions: north = up, south = down, east = right, west = left. Distances in feet.
+For questions return empty actions. Choose answerKind for the requested information, and set subject to the exact unique room name if supplied. For an absent or ambiguous room choose clarify. Choose unknown for unverifiable facts, legal compliance, structural safety, real-world conditions or unsupported topics. For study recommendations choose study. The client computes every displayed fact. Only emit edit actions for an explicit request to change the plan. Ask one focused question when details are missing. For explicit edits, return supported actions only. Never claim an edit has been executed. For unsupported work explain the limit and offer a concrete available action. Plot in feet: ${JSON.stringify(b.plot)}. Split a request into several actions if needed. Directions: north = up, south = down, east = right, west = left. Distances in feet.
 Current rooms: ${JSON.stringify(b.plan).slice(0, 4000)}
 Request: """${b.text}"""`,
   },
@@ -172,7 +172,7 @@ export default async function handler(req, res) {
   try {
     const out = await askQwen(task.prompt(input), task.schema);
     // keep replies to the expected shape; the browser validates them again
-    if (body.task === "command") return res.status(200).json({ actions: (Array.isArray(out.actions) ? out.actions : []).slice(0, 8).map(cleanAction).filter(Boolean) });
+    if (body.task === "command") return res.status(200).json({ answerKind: out.answerKind, subject: str(out.subject,80), actions: (Array.isArray(out.actions) ? out.actions : []).slice(0, 8).map(cleanAction).filter(Boolean) });
     if (body.task === "repair") return res.status(200).json({ ideas: (Array.isArray(out.ideas) ? out.ideas : []).slice(0, 3).map((i) => ({ why: str(i?.why, 200) || "", actions: (Array.isArray(i?.actions) ? i.actions : []).slice(0, 6).map(cleanAction).filter(Boolean) })) });
     if (body.task === "explain") return res.status(200).json({ text: str(out.text, 600) || "" });
     return res.status(200).json(out && typeof out === "object" ? out : {});

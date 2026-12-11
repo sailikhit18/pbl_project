@@ -1,5 +1,15 @@
 # Blueprint Designer – what was fixed
 
+## v7 (11 Dec) – the "Things to change" list, plus a professional polish
+- **Homepage:** removed the top "Log in" button (it did the same as "Get started"). The footer link stays. Icons are now clean line icons, and "second opinion" copy is now "Validate before you build".
+- **Log in / sign up:** removed the "Demo app" note and the email-confirmation step. New users go straight into the app. Turn off **Confirm email** in Supabase (Authentication → Sign In / Providers → Email), or Supabase will still refuse the first log-in.
+- **Requirements page:** removed the "Let AI design it" box.
+- **Editor palette:** room categories, room styles, furniture and doors/windows now show 3D isometric tiles (`js/iso-icons.js`). The Second Opinion tab is gone.
+- **Validate plan:** the top-right button is gone. The right-hand tab is now "Validate plan", with a button and a score ring. Checks G, H and I and the disclaimer note were removed, leaving the six checks A–F.
+- **Floor-plan toolbar:** one tidy toolbar with icons for zoom, display, editing and actions. Zoom now goes down to 10% (Ctrl/⌘ + mouse wheel also zooms). **Download PDF** builds an A4 sheet with the plan, a room schedule, areas and the check results.
+- **3D view:** rewritten in WebGL (`js/view3d.js`). Orbit lets you drag to rotate, right-drag to pan and scroll to zoom, with presets for 3/4, top, front, side and back. It can cut away walls and show room labels. **Walk inside** puts you at eye height: W A S D or the arrows to move, drag to look around, Shift to run. Walls block you, there's a minimap, and "Go to" takes you to any room. Older browsers fall back to the previous renderer.
+- **Use AI:** the AI tab was removed. The top button is now **Use AI** with a new logo and opens a popup with "Design it for me" (three layouts) and "Edit by chatting". Both work exactly as before.
+
 ## v6 (29 Nov) – backend: Supabase + Vercel
 - **Accounts:** sign-up with email confirmation, log-in, log-out and password reset through Supabase Auth. Guest designs move into the new account.
 - **Cloud saving:** projects sync to the Supabase `projects` table. They're kept locally too, so the editor still works offline; the newest copy wins, and deletions sync. The editor shows "Saved to your account".

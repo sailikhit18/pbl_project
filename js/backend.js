@@ -90,8 +90,12 @@
   api.onPasswordRecovery = (fn) => { client?.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") fn(); }); };
   // Store the signed-in user the way the rest of the app expects
   api.rememberUser = (user, remember = true) => {
-    const name = user.user_metadata?.name || user.email.split("@")[0];
-    write(LS.user, { name, email: user.email, id: user.id, cloud: true, created: user.created_at });
+    const previous = read(LS.user, {});
+    if(previous.id === user.id && previous.email !== user.email){
+      const plans=read(LS.projects,[]);plans.forEach(p=>{if(p.owner===previous.email)p.owner=user.email;});write(LS.projects,plans);
+    }
+    const name = (previous.id === user.id && previous.profile?.name) || user.user_metadata?.name || user.email.split("@")[0];
+    write(LS.user, { name, email: user.email, id: user.id, ...(previous.id === user.id && {profile:previous.profile}), cloud: true, created: user.created_at });
     write(LS.session, { email: user.email, since: new Date().toISOString(), remember, cloud: true });
   };
 
