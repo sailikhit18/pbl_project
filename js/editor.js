@@ -29,8 +29,8 @@
   }
   project.version = 3; // v3: six design checks, wall editing – no data changes needed
 
-  const cols = () => Math.floor(project.requirements.width / FT);
-  const rows = () => Math.floor(project.requirements.length / FT);
+  const cols = () => (project.requirements.width / FT);
+  const rows = () => (project.requirements.length / FT);
   const plotRect = () => ({ x: 0, y: 0, w: cols(), h: rows() });
   const build = () => K.buildableRect(project.plot, cols(), rows());
 
@@ -86,7 +86,7 @@
     renderAll();
     if (message) toast(message);
   }
-  const designChecks = () => [...K.validate(project), ...Files.secondOpinion(project)];
+  const designChecks = () => K.validate(project); // the six design checks A–F
   function persist() {
     const rules = designChecks();
     const passes = rules.filter((r) => r.status === "pass").length;
@@ -360,7 +360,6 @@
     // furniture
     furnitureLayer.hidden = !showFurniture;
     furnitureLayer.innerHTML = "";
-    const clashes = new Set(Files.secondOpinion(project)[0].items.map((item) => item.fixture));
     project.furniture.forEach((f) => {
       const def = C.FURNITURE_BY_ID[f.kind] || { label: f.kind, group: "Living" };
       const el = document.createElement("div");
@@ -372,11 +371,11 @@
       el.title = def.label;
       el.style.cssText = `left:${f.x * px}px;top:${f.y * px}px;width:${f.w * px}px;height:${f.h * px}px`;
       el.style.transform = "rotate(" + (f.angle || 0) + "deg)";
-      el.style.setProperty("--clearance", 3 * px + "px");
-      el.classList.toggle("show-clearance", showClearance && /bed$|^dining-|^sofa$|^sectional$/.test(f.kind));
-      el.classList.toggle("fixture-conflict", clashes.has(f.id));
+      const clearance = def.clearanceFt ?? (/bed$|^dining-|^sofa$|^sectional$/.test(f.kind) ? 3 : 0);
+      el.style.setProperty("--clearance", clearance * px + "px");
+      el.classList.toggle("show-clearance", showClearance && clearance > 0);
       el.classList.toggle("fixture-locked", Boolean(f.locked));
-      el.insertAdjacentHTML("afterbegin", Files.furnitureShape(f, colors.fixture, colors.ink));
+      el.insertAdjacentHTML("afterbegin", blueprint || !window.BPIso ? Files.furnitureShape(f, colors.fixture, colors.ink) : window.BPIso.placedFurniture(f));
       if (f.w * px > 34 && f.h * px > 14) el.innerHTML += `<span>${escapeHTML(def.label)}</span>`;
       furnitureLayer.append(el);
     });
@@ -714,6 +713,7 @@
   const optionCache = {};        // rule id -> engine options shown on screen
   const aiIdeas = {};            // rule id -> "loading" | [{ why, commands, safe, fresh, fixes, snap }]
   let repairReport = null;       // result of the last "Fix all problems"
+  let lastValidated = null;      // time of the last "Validate plan" run
   const effectText = (o) => o.safe
     ? `Fixes ${o.fixes.length ? o.fixes.join(", ") : "part of the problem"} · ${o.passes}/6 pass afterwards${o.meaning ? " · changes your room list" : ""}`
     : `Not offered – it would cause: ${o.fresh.map((f) => `${f.id} ${f.name.toLowerCase()}`).join(", ")}`;
@@ -735,12 +735,13 @@
     const passes = rules.filter((r) => r.status === "pass").length;
     const issues = rules.length - passes;
     const badge = $("[data-issue-count]");
-    $("[data-review-summary]").textContent = project.rooms.length ? (issues ? plural(issues, "check") + " need attention." : "All design checks pass.") : "Add rooms to start checking.";
     badge.textContent = String(issues);
     badge.hidden = issues === 0;
     const causes = K.rootCauses(rules).map((c) => ({ ...c, room: roomById(c.room) })).filter((c) => c.room);
     checksPanel.innerHTML = `
-      <div class="inspector-heading"><div><span class="eyebrow">CHECKED BY THE PLAN ENGINE</span><h2>Second Opinion</h2></div><span class="validation-score${issues ? "" : " all-pass"}" aria-label="${passes} of ${rules.length} checks pass">${passes}/${rules.length}</span></div>
+      <div class="inspector-heading"><div><span class="eyebrow">CHECKED BY THE PLAN ENGINE</span><h2>Validate plan</h2></div><span class="validation-score${issues ? "" : " all-pass"}" aria-label="${passes} of ${rules.length} checks pass">${passes}/${rules.length}</span></div>
+      <button type="button" class="btn btn-dark btn-full validate-run" data-run-validate>✓ Validate plan</button>
+      ${lastValidated ? `<div class="validate-result ${issues ? "warn" : "ok"}" role="status"><span class="validate-ring" style="--p:${Math.round((passes / rules.length) * 100)}"><b>${passes}/${rules.length}</b></span><div><strong>${issues ? `${plural(issues, "check")} need${issues === 1 ? "s" : ""} attention` : "Plan validated – every check passes"}</strong><small>Last validated at ${lastValidated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${issues ? " · open a failing check below for fixes" : ""}</small></div></div>` : ""}
       <p class="validation-intro">${issues ? `${plural(issues, "check")} failing. Open “Fix options” on a check to compare fixes, or let the engine fix everything it safely can.` : project.rooms.length ? "All design checks pass." : "Add rooms to start checking."}</p>
       ${rules.some((rule) => rule.action && rule.status === "fail") ? '<button type="button" class="btn btn-dark btn-sm btn-full" data-fix-all>Apply automatic fixes</button>' : ""}
       ${repairReport ? `<div class="repair-report"><b>${repairReport.steps.length ? `The engine made ${plural(repairReport.steps.length, "change")}:` : "The engine couldn’t find a safe change."}</b>
@@ -764,7 +765,7 @@
           <div class="ai-explain" data-explain="${r.id}" ${openExplain === r.id ? "" : "hidden"}></div>`}
         </article>`;
       }).join("")}</div>
-      <div class="safety-note"><span>✳</span><p>These checks review your plan geometry, access, and selected room requirements. Minimum sizes come from <code>ROOM_MINIMUMS</code> in <code>js/catalog.js</code>: NBC 2016 values for habitable rooms, kitchens, bathrooms and WCs, and app defaults for other spaces. Passing them is not building-code or professional approval of the plan.</p></div>`;
+      `;
     [...openOptions].forEach((id) => { if (!rules.some((r) => r.id === id && r.status !== "pass")) openOptions.delete(id); });
     if (openExplain && rules.some((r) => r.id === openExplain && r.status !== "pass")) fillExplain(rules.find((r) => r.id === openExplain));
     else openExplain = null;
@@ -797,6 +798,7 @@
   checksPanel.addEventListener("click", async (event) => {
     const btn = event.target.closest("button");
     if (!btn) return;
+    if (btn.hasAttribute("data-run-validate")) { runValidation(); return; }
     const rules = K.validate(project);
     if (btn.dataset.focusRoom) {
       if (!roomById(btn.dataset.focusRoom)) return;
@@ -994,7 +996,7 @@
     const beforeRules = K.validate(project);
     const api = { project, addRoom, removeRoom, resizeRoom, moveRoomBy, placeNear, swapRooms, rotateRoom, furnish, lastRoomId };
     const res = await AI.command(text, api);
-    const tag = `<span class="ai-label">${res.source === "Qwen" ? "Interpreted by Qwen" : "Built-in assistant"}</span>`;
+    const tag = `<span class="ai-label">${res.source === "Qwen" ? "Interpreted by Qwen" : res.source === "plan" ? "Current plan" : "Built-in assistant"}</span>`;
     if (!res.changed) { chat("ai", `${tag}${escapeHTML(res.reply)}`); return; }
     const problems = newProblems(beforeRules, K.validate(project));
     if (!problems.length) {
@@ -1072,6 +1074,7 @@
     project.furniture = o.project.furniture;
     sel = { rooms: [], furniture: null };
     optionsDialog.close();
+    if (aiDialog.open) aiDialog.close();
     fitZoom();
     commit(`“${o.name}” layout applied.`);
     const failing = K.validate(project).filter((r) => r.status !== "pass");
@@ -1097,11 +1100,12 @@
   }
 
   /* ---------- palette ---------- */
+  const ISO = window.BPIso; // 3D isometric tile art (js/iso-icons.js)
   const roomPalette = $("[data-room-palette]");
   roomPalette.innerHTML = C.ROOM_CATEGORIES.map((cat) => `
     <div class="palette-group" data-cat="${cat.id}">
-      <button type="button" class="palette-item" data-toggle-cat="${cat.id}" aria-expanded="false"><span class="palette-icon palette-${cat.id}">${cat.icon}</span><span><b>${cat.label}</b><small>${cat.hint} · ${cat.subtypes.length} styles</small></span><i aria-hidden="true">▾</i></button>
-      <div class="palette-sub" hidden>${cat.subtypes.map((s) => `<button type="button" class="palette-subitem" data-add-room="${s.id}"><span>${s.label}</span><small>${s.size[0] * FT}' × ${s.size[1] * FT}'</small><i aria-hidden="true">＋</i></button>`).join("")}</div>
+      <button type="button" class="palette-item" data-toggle-cat="${cat.id}" aria-expanded="false"><span class="palette-icon palette-${cat.id}" aria-hidden="true">${ISO ? ISO.category(cat.id) : cat.icon}</span><span class="palette-text"><b>${cat.label}</b><small>${cat.hint} · ${cat.subtypes.length} styles</small></span><i aria-hidden="true">▾</i></button>
+      <div class="palette-sub" hidden>${cat.subtypes.map((s) => `<button type="button" class="palette-subitem" data-add-room="${s.id}" title="Add a ${s.label.toLowerCase()} – ${s.size[0] * FT}' × ${s.size[1] * FT}'"><span class="tile-art" aria-hidden="true">${ISO ? ISO.room(s.id) : ""}</span><span class="tile-name">${s.label}</span><small>${s.size[0] * FT}' × ${s.size[1] * FT}'</small><i aria-hidden="true">＋</i></button>`).join("")}</div>
     </div>`).join("");
   roomPalette.addEventListener("click", (event) => {
     const t = event.target.closest("[data-toggle-cat]");
@@ -1117,7 +1121,7 @@
   });
   const groups = [...new Set(C.FURNITURE.map((f) => f.group))];
   const furniturePalette = $("[data-furniture-palette]");
-  furniturePalette.innerHTML = groups.map((g) => `<div class="palette-group"><span class="field-label">${g}</span><div class="furniture-grid">${C.FURNITURE.filter((f) => f.group === g).map((f) => `<button type="button" class="furniture-item" data-add-furniture="${f.id}" title="${f.label} – ${f.w}' × ${f.d}'"><span aria-hidden="true">${f.icon}</span>${f.label}<small>${f.w}′ × ${f.d}′</small></button>`).join("")}</div></div>`).join("");
+  furniturePalette.innerHTML = groups.map((g) => `<div class="palette-group"><span class="field-label">${g}</span><div class="furniture-grid">${C.FURNITURE.filter((f) => f.group === g).map((f) => `<button type="button" class="furniture-item" data-add-furniture="${f.id}" title="Add a ${f.label.toLowerCase()} – ${f.w}' × ${f.d}'"><span class="tile-art" aria-hidden="true">${ISO ? ISO.furniture(f.id) : f.icon}</span><span class="tile-name">${f.label}</span><small>${f.w}′ × ${f.d}′</small></button>`).join("")}</div></div>`).join("");
   furniturePalette.addEventListener("click", (event) => {
     const b = event.target.closest("[data-add-furniture]");
     if (!b) return;
@@ -1126,17 +1130,20 @@
     if (!room) { toast("Select a room first, then add furniture to it."); return; }
     const R = K.ftRect(room);
     let w = def.w, h = def.d;
-    if (w > R.w - 0.5 && h <= R.w - 0.5) [w, h] = [h, w];
+    let back = "top";
+    if (w > R.w - 0.5 && h <= R.w - 0.5) { [w, h] = [h, w]; back = "left"; }
     // find a free spot inside the room
     let best = null;
-    for (let y = R.y + 0.5; y <= R.y + R.h - h - 0.25 && !best; y += 0.5) {
-      for (let x = R.x + 0.5; x <= R.x + R.w - w - 0.25; x += 0.5) {
+    const startX = R.x + (def.wallSnap && back === "left" ? 0 : 0.5);
+    const startY = R.y + (def.wallSnap && back === "top" ? 0 : 0.5);
+    for (let y = startY; y <= R.y + R.h - h - 0.25 && !best; y += 0.5) {
+      for (let x = startX; x <= R.x + R.w - w - 0.25; x += 0.5) {
         const c = { x, y, w, h };
         if (def.id === "rug" || !project.furniture.some((f) => f.kind !== "rug" && K.overlapArea(f, c) > 0)) { best = c; break; }
       }
     }
     if (w > R.w || h > R.h) { toast("This item is too large for the selected room."); return; }
-    const item = K.makeFurniture(def.id, best ? best.x : R.x + (R.w - w) / 2, best ? best.y : R.y + (R.h - h) / 2, w, h, "top");
+    const item = K.makeFurniture(def.id, best ? best.x : R.x + (R.w - w) / 2, best ? best.y : R.y + (R.h - h) / 2, w, h, back);
     if (item.kind === "rug") project.furniture.unshift(item);
     else project.furniture.push(item);
     sel = { rooms: [], furniture: item.id };
@@ -1161,12 +1168,17 @@
     $$("[data-inspector]").forEach((p) => { p.hidden = p.dataset.inspector !== name; });
   }
   $$("[data-tab]").forEach((tab) => tab.addEventListener("click", () => showTab(tab.dataset.tab)));
-  $("[data-open-ai]").addEventListener("click", () => { showTab("ai"); $("#ai-brief-text").focus(); });
-  $("[data-validate]").addEventListener("click", () => {
+  const aiDialog = $("[data-ai-dialog]");
+  function openAI() { if (!aiDialog.open) aiDialog.showModal(); $("#ai-brief-text").focus(); }
+  $("[data-open-ai]").addEventListener("click", openAI);
+  function runValidation() {
+    lastValidated = new Date();
     showTab("checks");
+    renderChecks();
     const issues = designChecks().filter((r) => r.status !== "pass").length;
+    checksPanel.querySelector(".validate-result")?.classList.add("pulse");
     toast(issues ? `${plural(issues, "check")} need${issues === 1 ? "s" : ""} attention.` : "All checks passed. Nice work!");
-  });
+  }
 
   /* ---------- pointer interaction on the canvas ---------- */
   canvas.addEventListener("pointerdown", (event) => {
@@ -1409,36 +1421,49 @@
   gridButton.addEventListener("click", () => { const hidden = canvas.classList.toggle("no-grid"); gridButton.setAttribute("aria-pressed", String(!hidden)); });
   const furnButton = $("[data-toggle-furniture]");
   furnButton.addEventListener("click", () => { showFurniture = !showFurniture; furnButton.setAttribute("aria-pressed", String(showFurniture)); renderOverlays(); });
+  const ZOOM_MIN = 10, ZOOM_MAX = 200;
+  const zoomStep = (z, dir) => (dir > 0 ? (z < 50 ? 10 : z < 100 ? 10 : 20) : (z <= 50 ? 10 : z <= 100 ? 10 : 20));
   function setZoom(z) {
-    zoom = clamp(z, 50, 160);
+    zoom = clamp(Math.round(z), ZOOM_MIN, ZOOM_MAX);
     $("[data-zoom-label]").textContent = `${zoom}%`;
-    $("[data-zoom-out]").disabled = zoom <= 50;
-    $("[data-zoom-in]").disabled = zoom >= 160;
+    $("[data-zoom-out]").disabled = zoom <= ZOOM_MIN;
+    $("[data-zoom-in]").disabled = zoom >= ZOOM_MAX;
     renderCanvas();
   }
   function fitZoom() {
     const vp = $(".canvas-viewport");
     const fitW = (vp.clientWidth - 90) / (cols() * 22), fitH = (vp.clientHeight - 90) / (rows() * 22);
     const fit = Math.floor(Math.min(fitW, fitH) * 10) * 10;
-    if (fit > 0 && fit < 100) setZoom(Math.max(50, fit)); else if (zoom !== 100) setZoom(100);
+    if (fit > 0 && fit < 100) setZoom(Math.max(ZOOM_MIN, fit)); else if (zoom !== 100) setZoom(100);
   }
-  $("[data-zoom-in]").addEventListener("click", () => setZoom(zoom + 10));
-  $("[data-zoom-out]").addEventListener("click", () => setZoom(zoom - 10));
+  $("[data-zoom-in]").addEventListener("click", () => setZoom(zoom + zoomStep(zoom, 1)));
+  $("[data-zoom-out]").addEventListener("click", () => setZoom(zoom - zoomStep(zoom, -1)));
+  $("[data-zoom-fit]").addEventListener("click", () => {
+    const vp = $(".canvas-viewport");
+    const fit = Math.floor(Math.min((vp.clientWidth - 90) / (cols() * 22), (vp.clientHeight - 90) / (rows() * 22)) * 100);
+    setZoom(Math.max(ZOOM_MIN, Math.min(fit, ZOOM_MAX)));
+  });
   $("[data-save]").addEventListener("click", () => { if (persist()) toast("Your floor plan is saved in this browser."); });
   $("[data-snap]").addEventListener("change", (e) => { snapFeet = Number(e.target.value); renderCanvas(); });
   $("[data-dimensions]").addEventListener("change", (e) => canvas.classList.toggle("hide-dimensions", !e.target.checked));
   $("[data-plan-view]").addEventListener("change", (e) => { blueprint = e.target.value === "blueprint"; canvas.classList.toggle("blueprint", blueprint); renderOverlays(); });
   $("[data-clearance]").addEventListener("change", (e) => { showClearance = e.target.checked; renderOverlays(); });
-  $("[data-download]").addEventListener("change", async (e) => {
-    const format = e.target.value;
-    e.target.value = "";
-    if (!format) return;
-    try { await Files.exportPlan(project, format, {blueprint, dimensions:$("[data-dimensions]").checked, furniture:showFurniture}); }
-    catch { toast("Could not download the floor plan."); }
+  $("[data-download-pdf]").addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try { await Files.exportPlan(project, "PDF", { blueprint, dimensions: $("[data-dimensions]").checked, furniture: showFurniture }); toast("PDF drawing sheet downloaded."); }
+    catch { toast("Could not create the PDF."); }
+    finally { b.disabled = false; }
   });
+  // Ctrl/⌘ + mouse wheel zooms the plan
+  $(".canvas-viewport").addEventListener("wheel", (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    setZoom(zoom + (e.deltaY < 0 ? zoomStep(zoom, 1) : -zoomStep(zoom, -1)));
+  }, { passive: false });
   const openingPalette = $("[data-opening-palette]");
-  const openingKinds = ["door", "double-door", "sliding-door", "window", "bay-window", "opening"];
-  openingPalette.innerHTML = openingKinds.map((kind) => '<button type="button" class="chip-button" draggable="true" aria-pressed="false" data-place-opening="' + kind + '">' + C.OPENING_TYPES[kind].label + "</button>").join("");
+  const openingKinds = Object.keys(C.OPENING_TYPES).filter((kind) => kind !== "entrance" && kind !== "garage-door");
+  openingPalette.innerHTML = openingKinds.map((kind) => `<button type="button" class="opening-tile" draggable="true" aria-pressed="false" data-place-opening="${kind}" title="${C.OPENING_TYPES[kind].label} – drag onto a wall"><span class="tile-art" aria-hidden="true">${ISO ? ISO.opening(kind) : ""}</span><span class="tile-name">${C.OPENING_TYPES[kind].label}</span></button>`).join("");
   function chooseOpening(kind) {
     openingTool = kind;
     canvas.classList.toggle("door-mode", Boolean(kind));
@@ -1535,23 +1560,52 @@
   /* ---------- 3D view & AI style render ---------- */
   const dialog3d = $("[data-3d-dialog]");
   const canvas3d = $("[data-3d-canvas]");
-  const view = { yaw: -30, pitch: 52, zoom: 1, cutaway: true, furniture: true };
-  const draw3d = () => window.BP3D.draw(canvas3d, project, view);
+  const overlay3d = $("[data-3d-overlay]");
+  let viewer = null;
+  const legacyView = { yaw: -30, pitch: 52, zoom: 1, cutaway: true, furniture: true };
+  function set3DMode(mode) {
+    $$("[data-3d-mode]").forEach((b) => { const on = b.dataset["3dMode"] === mode; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on)); });
+    $("[data-orbit-tools]").hidden = mode !== "orbit";
+    $("[data-walk-tools]").hidden = mode !== "walk";
+    $("[data-walk-pad]").hidden = mode !== "walk";
+    $("[data-3d-help]").textContent = mode === "walk" ? "Click the view, then W A S D or arrows to walk · drag to look around · Shift to run" : "Drag to rotate · right-drag or Shift-drag to pan · scroll to zoom";
+  }
   $("[data-open-3d]").addEventListener("click", () => {
     $("[data-render-room]").innerHTML = project.rooms.filter((r) => !K.isOutdoor(r) && C.categoryOf(r) !== "circulation").map((r) => `<option value="${r.id}">${escapeHTML(r.name)}</option>`).join("");
+    $("[data-walk-room]").innerHTML = `<option value="">Front door</option>` + project.rooms.filter((r) => !K.isOutdoor(r)).map((r) => `<option value="${r.id}">${escapeHTML(r.name)}</option>`).join("");
     $("[data-render-result]").hidden = true;
     dialog3d.showModal();
-    requestAnimationFrame(draw3d);
+    if (!viewer && window.BP3D) {
+      try { viewer = window.BP3D.create(canvas3d, overlay3d, { onModeChange: set3DMode }); } catch (err) { console.warn("WebGL viewer failed", err); viewer = null; }
+    }
+    $("[data-3d-fallback]").hidden = Boolean(viewer);
+    requestAnimationFrame(() => {
+      if (viewer) { viewer.setOptions({ cutaway: $("[data-3d-cutaway]").checked, furniture: $("[data-3d-furniture]").checked, labels: $("[data-3d-labels]").checked }); viewer.setProject(project); set3DMode(viewer.mode); }
+      else window.BP3DLegacy?.draw(canvas3d, project, legacyView);
+    });
   });
-  $$("[data-3d-rotate]").forEach((b) => b.addEventListener("click", () => { view.yaw += Number(b.dataset["3dRotate"]); draw3d(); }));
-  $("[data-3d-cutaway]").addEventListener("change", (e) => { view.cutaway = e.target.checked; draw3d(); });
-  $("[data-3d-furniture]").addEventListener("change", (e) => { view.furniture = e.target.checked; draw3d(); });
-  let orbit = null;
-  canvas3d.addEventListener("pointerdown", (e) => { orbit = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch }; canvas3d.setPointerCapture(e.pointerId); });
-  canvas3d.addEventListener("pointermove", (e) => { if (!orbit) return; view.yaw = orbit.yaw + (e.clientX - orbit.x) * 0.4; view.pitch = clamp(orbit.pitch - (e.clientY - orbit.y) * 0.25, 20, 85); draw3d(); });
-  canvas3d.addEventListener("pointerup", () => { orbit = null; });
-  canvas3d.addEventListener("wheel", (e) => { e.preventDefault(); view.zoom = clamp(view.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.5, 3); draw3d(); }, { passive: false });
-  window.addEventListener("resize", () => { if (dialog3d.open) draw3d(); });
+  dialog3d.addEventListener("close", () => { viewer?.stop(); if (document.fullscreenElement) document.exitFullscreen?.(); });
+  $$("[data-3d-mode]").forEach((b) => b.addEventListener("click", () => {
+    if (!viewer) { toast("Walking inside needs WebGL, which this browser has turned off."); return; }
+    viewer.setMode(b.dataset["3dMode"]);
+    set3DMode(b.dataset["3dMode"]);
+  }));
+  $$("[data-3d-preset]").forEach((b) => b.addEventListener("click", () => viewer?.preset(b.dataset["3dPreset"])));
+  $("[data-3d-cutaway]").addEventListener("change", (e) => { legacyView.cutaway = e.target.checked; if (viewer) viewer.setOptions({ cutaway: e.target.checked }); else window.BP3DLegacy?.draw(canvas3d, project, legacyView); });
+  $("[data-3d-furniture]").addEventListener("change", (e) => { legacyView.furniture = e.target.checked; if (viewer) viewer.setOptions({ furniture: e.target.checked }); else window.BP3DLegacy?.draw(canvas3d, project, legacyView); });
+  $("[data-3d-labels]").addEventListener("change", (e) => viewer?.setOptions({ labels: e.target.checked }));
+  $("[data-walk-room]").addEventListener("change", (e) => { if (!viewer) return; if (e.target.value) viewer.goToRoom(e.target.value); else { viewer.setMode("orbit"); viewer.setMode("walk"); } });
+  $$("[data-hold]").forEach((b) => {
+    const on = (e) => { e.preventDefault(); viewer?.hold(b.dataset.hold, true); };
+    const off = () => viewer?.hold(b.dataset.hold, false);
+    b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
+  });
+  $("[data-3d-fullscreen]").addEventListener("click", () => {
+    const stage = $("[data-3d-stage]");
+    if (document.fullscreenElement) document.exitFullscreen?.(); else stage.requestFullscreen?.().catch(() => toast("Full screen isn’t available here."));
+  });
+  document.addEventListener("fullscreenchange", () => viewer?.resize());
+  window.addEventListener("resize", () => { if (dialog3d.open) viewer ? viewer.resize() : window.BP3DLegacy?.draw(canvas3d, project, legacyView); });
   $("[data-render]").addEventListener("click", async (event) => {
     const room = roomById($("[data-render-room]").value);
     const style = $("[data-render-style]").value;
@@ -1576,7 +1630,7 @@
   fitZoom();
   persist();
   if (params.has("ai")) {
-    showTab("ai");
+    openAI();
     const req = project.requirements;
     const box = $("#ai-brief-text");
     const extra = read("blueprint-ai-brief", "");

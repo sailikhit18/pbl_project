@@ -24,6 +24,20 @@
   const WC = { m2: 1.1, m: 0.9, source: NBC, rule: "water closet" };
   const app = (sqft, ft) => ({ sqft, ft, source: "app default" });
   const ROOM_MINIMUMS = {
+    "puja-room": app(24, 4),
+    "servant-room": app(65, 7),
+    "dry-balcony": app(24, 3.5),
+    "utility-yard": app(36, 4),
+    "light-well": app(24, 4),
+    "air-shaft": app(16, 3),
+    "vestibule": app(25, 4),
+    "corridor": app(0, 3.5),
+    "landing": app(24, 4),
+    "sunroom": HABITABLE,
+    "drawing-room": HABITABLE,
+    "lounge": HABITABLE,
+    "verandah": app(50, 5),
+    "terrace": app(80, 6),
     "master-bedroom": HABITABLE, bedroom: HABITABLE, "kids-bedroom": HABITABLE, "guest-bedroom": HABITABLE, nursery: HABITABLE,
     "living-room": HABITABLE, "great-room": HABITABLE, "family-room": HABITABLE, den: HABITABLE, "studio-room": HABITABLE,
     "dining-room": HABITABLE, "home-office": HABITABLE, study: HABITABLE, library: HABITABLE,
@@ -65,6 +79,9 @@
       { id: "kitchenette", label: "Kitchenette", size: [3, 4] },
     ] },
     { id: "living", label: "Living", icon: "⌂", hint: "Relax together", subtypes: [
+      {"id":"lounge","label":"Formal lounge","size":[7,6],"habitable":true},
+      {"id":"drawing-room","label":"Drawing room","size":[8,6],"habitable":true},
+      {"id":"sunroom","label":"Sunroom","size":[6,5],"habitable":true},
       { id: "living-room", label: "Living room", size: [8, 6], habitable: true },
       { id: "great-room", label: "Great room", size: [10, 7], habitable: true },
       { id: "family-room", label: "Family room", size: [7, 6], habitable: true },
@@ -81,6 +98,10 @@
       { id: "library", label: "Library", size: [6, 5], habitable: true },
     ] },
     { id: "utility", label: "Utility", icon: "⚙", hint: "Behind the scenes", subtypes: [
+      {"id":"utility-yard","label":"Utility yard","size":[4,3],"outdoor":true},
+      {"id":"dry-balcony","label":"Dry balcony","size":[4,2],"outdoor":true},
+      {"id":"servant-room","label":"Servant room","size":[4,5]},
+      {"id":"puja-room","label":"Puja room","size":[3,3]},
       { id: "laundry", label: "Laundry room", size: [3, 4] },
       { id: "pantry", label: "Pantry", size: [3, 3] },
       { id: "storage", label: "Storage room", size: [3, 3] },
@@ -88,6 +109,9 @@
       { id: "mudroom", label: "Mudroom", size: [3, 4] },
     ] },
     { id: "circulation", label: "Circulation", icon: "⇆", hint: "Getting around", subtypes: [
+      {"id":"landing","label":"Stair landing","size":[3,3]},
+      {"id":"corridor","label":"Inner corridor","size":[6,2]},
+      {"id":"vestibule","label":"Entry vestibule","size":[3,3]},
       { id: "hallway", label: "Hallway", size: [8, 2] },
       { id: "foyer", label: "Entry foyer", size: [4, 4] },
       { id: "staircase", label: "Staircase", size: [2, 6] },
@@ -98,6 +122,10 @@
       { id: "playroom", label: "Playroom", size: [5, 5], habitable: true },
     ] },
     { id: "outdoor", label: "Outdoor", icon: "▱", hint: "Step outside", outdoor: true, subtypes: [
+      {"id":"terrace","label":"Open terrace","size":[8,5]},
+      {"id":"verandah","label":"Verandah","size":[6,3]},
+      {"id":"air-shaft","label":"Ventilation air shaft","size":[2,3]},
+      {"id":"light-well","label":"Light well (OTS)","size":[3,3]},
       { id: "balcony", label: "Balcony", size: [5, 3] },
       { id: "patio", label: "Patio", size: [6, 4] },
       { id: "deck", label: "Deck", size: [6, 4] },
@@ -123,7 +151,7 @@
     w = Math.max(w, Math.min(need, w)); h = Math.max(h, Math.min(need, h));
     while (w * h * cell * cell < m.area) { if (w <= h) w++; else h++; }
     s.size = [w, h];
-    SUBTYPES[s.id] = { ...s, category: cat.id, outdoor: Boolean(cat.outdoor) };
+    SUBTYPES[s.id] = { ...s, category: cat.id, outdoor: Boolean(s.outdoor || cat.outdoor) };
   }));
   // Rooms you may only reach through another private room (e.g. an en-suite through its bedroom)
   const PRIVATE_CATEGORIES = ["bedroom", "bathroom"];
@@ -137,6 +165,26 @@
 
   /* Furniture – sizes in feet (w = along the wall it backs onto, d = depth) */
   const FURNITURE = [
+    {"id":"shoe-rack","label":"Shoe cabinet","group":"Circulation","w":3.5,"d":1.25,"h":3,"icon":"▥","wallSnap":true,"clearanceFt":2},
+    {"id":"console-table","label":"Console table","group":"Circulation","w":4,"d":1.25,"h":2.75,"icon":"▬","wallSnap":true,"clearanceFt":2},
+    {"id":"coat-stand","label":"Coat rack","group":"Circulation","w":1.5,"d":1.5,"h":5.5,"icon":"▪","wallSnap":false,"clearanceFt":1.5},
+    {"id":"dining-8","label":"Dining table (8)","group":"Dining","w":8,"d":3.5,"h":2.5,"icon":"◫","wallSnap":false,"clearanceFt":3},
+    {"id":"sideboard","label":"Crockery sideboard","group":"Dining","w":5,"d":1.5,"h":3,"icon":"▥","wallSnap":true,"clearanceFt":2.5},
+    {"id":"bar-counter","label":"Breakfast bar","group":"Dining","w":5,"d":1.75,"h":3.5,"icon":"▬","wallSnap":false,"clearanceFt":2.5},
+    {"id":"recliner","label":"Recliner chair","group":"Living","w":3,"d":3.25,"h":3,"icon":"▪","wallSnap":false,"clearanceFt":2.5},
+    {"id":"jhula-swing","label":"Indoor swing (Jhula)","group":"Living","w":5,"d":2.5,"h":6.5,"icon":"▭","wallSnap":false,"clearanceFt":3},
+    {"id":"bunk-bed","label":"Bunk bed","group":"Bedroom","w":3.5,"d":6.5,"h":5.5,"icon":"▭","wallSnap":true,"clearanceFt":2.5},
+    {"id":"sofa-bed","label":"Sofa bed","group":"Bedroom","w":6.5,"d":3,"h":2.5,"icon":"▬","wallSnap":true,"clearanceFt":3},
+    {"id":"exec-desk","label":"L-shaped office desk","group":"Work","w":5.5,"d":5,"h":2.5,"icon":"⌐","wallSnap":true,"clearanceFt":3},
+    {"id":"filing-cabinet","label":"Filing cabinet","group":"Work","w":1.5,"d":2,"h":4.5,"icon":"▯","wallSnap":true,"clearanceFt":2},
+    {"id":"dishwasher","label":"Dishwasher","group":"Kitchen","w":2,"d":2,"h":3,"icon":"▣","wallSnap":true,"clearanceFt":2.5},
+    {"id":"chimney-hood","label":"Chimney / range hood","group":"Kitchen","w":3,"d":2,"h":2,"icon":"▬","wallSnap":true,"clearanceFt":0},
+    {"id":"utility-sink","label":"Utility wash sink","group":"Utility","w":2,"d":1.75,"h":3,"icon":"▭","wallSnap":true,"clearanceFt":2},
+    {"id":"puja-altar","label":"Puja mandir unit","group":"Utility","w":3,"d":1.5,"h":5,"icon":"⌂","wallSnap":true,"clearanceFt":2.5},
+    {"id":"double-vanity","label":"Double vanity basin","group":"Bathroom","w":5,"d":1.75,"h":3,"icon":"▭","wallSnap":true,"clearanceFt":2.5},
+    {"id":"linen-tower","label":"Bathroom linen tower","group":"Bathroom","w":1.5,"d":1.5,"h":6,"icon":"▯","wallSnap":true,"clearanceFt":1.5},
+    {"id":"bike-parking","label":"Two-wheeler / bike","group":"Garage","w":2.5,"d":6.5,"h":3.5,"icon":"▭","wallSnap":false,"clearanceFt":2},
+    {"id":"patio-lounger-set","label":"Patio seating set","group":"Outdoor","w":6,"d":5,"h":2.5,"icon":"◫","wallSnap":false,"clearanceFt":2.5},
     { id: "king-bed", label: "King bed", w: 6.5, d: 7, h: 2, group: "Bedroom", icon: "▭" },
     { id: "queen-bed", label: "Queen bed", w: 5, d: 7, h: 2, group: "Bedroom", icon: "▭" },
     { id: "single-bed", label: "Single bed", w: 3.5, d: 6.5, h: 2, group: "Bedroom", icon: "▭" },
@@ -180,6 +228,16 @@
 
   // Auto-furnish rules: where each item goes, relative to the wall opposite the door ("back" wall)
   const FURNISH = {
+    "puja-room": [["puja-altar","back-center"]],
+    "dry-balcony": [["washer","back-left"],["utility-sink","back-right"]],
+    "utility-yard": [["utility-sink","back-left"],["washer","back-right"]],
+    "servant-room": [["single-bed","back-left"],["dresser","front-right"]],
+    "vestibule": [["shoe-rack","side-left"]],
+    "sunroom": [["recliner","back-left"],["plant","back-corner-right"]],
+    "drawing-room": [["sectional","back-left"],["coffee-table","middle"],["recliner","back-right"]],
+    "lounge": [["recliner","back-left"],["coffee-table","middle"],["sideboard","back-right"]],
+    "verandah": [["jhula-swing","back-center"]],
+    "terrace": [["patio-lounger-set","middle"],["plant","back-corner-left"]],
     "master-bedroom": [["king-bed", "back-center"], ["nightstand", "back-beside-left"], ["nightstand", "back-beside-right"], ["wardrobe", "front-left"], ["dresser", "front-right"]],
     bedroom: [["queen-bed", "back-center"], ["nightstand", "back-beside-left"], ["wardrobe", "front-left"]],
     "guest-bedroom": [["queen-bed", "back-center"], ["nightstand", "back-beside-right"], ["dresser", "front-left"]],
@@ -223,6 +281,12 @@
   };
 
   const OPENING_TYPES = {
+    "french-door": {"label":"French glass door","width":5},
+    "pocket-door": {"label":"Pocket sliding door","width":3},
+    "bi-fold-door": {"label":"Bi-fold patio door","width":8},
+    "ventilator": {"label":"Bathroom ventilator","width":2,"window":true},
+    "corner-window": {"label":"Corner window","width":5,"window":true},
+    "service-door": {"label":"Utility / service door","width":2.5},
     door: { label: "Single door", width: 3 },
     "double-door": { label: "Double door", width: 6 },
     "sliding-door": { label: "Sliding door", width: 5 },

@@ -287,7 +287,7 @@
   function friendlyAuthError(err) {
     const m = String(err?.message || err);
     if (/invalid login credentials/i.test(m)) return "That email and password don’t match an account.";
-    if (/email not confirmed/i.test(m)) return "Please confirm your email first – open the link we sent you, then log in.";
+    if (/email not confirmed/i.test(m)) return "Your account was created, but sign-in is blocked by the server’s email-confirmation setting. Ask the site owner to turn off “Confirm email” in Supabase.";
     if (/already registered|already exists/i.test(m)) return "An account with this email already exists. Log in instead.";
     if (/rate limit|too many/i.test(m)) return "Too many attempts. Please wait a minute and try again.";
     if (/password should be|weak password/i.test(m)) return "Please choose a longer password (at least 6 characters).";
@@ -305,11 +305,10 @@
       if (form.dataset.form === "signup") {
         const name = String(data.get("name")).trim();
         const res = await B().signUp({ name, email, password });
-        if (res.needsConfirmation) {
-          message.innerHTML = `Almost there – we sent a confirmation link to <b>${escapeHTML(email)}</b>. Open it, then log in. Your guest design moves into your account when you do.`;
-          return;
-        }
-        const moved = await finishCloudLogin(res.user);
+        // No email-verification step: sign the new user straight in.
+        // (Turn off "Confirm email" in Supabase → Authentication → Sign In / Providers → Email.)
+        const user = res.needsConfirmation ? await B().signIn({ email, password }) : res.user;
+        const moved = await finishCloudLogin(user);
         toast(moved ? "Account ready – your guest design is now saved to it." : "Your account is ready. Welcome to Blueprint Designer!");
         setTimeout(() => { location.href = nextPage(); }, 600);
         return;
@@ -502,7 +501,7 @@
         const plan = await window.BPPlanFiles.importPlan(file,sanitizeReq);
         const projects = loadProjects();
         const now = new Date().toISOString();
-        const rules = [...window.BPCore.validate(plan), ...window.BPPlanFiles.secondOpinion(plan)];
+        const rules = window.BPCore.validate(plan);
         const score = rules.filter((r) => r.status === "pass").length;
         const project = {...plan,id:uid(),title:uniqueTitle(plan.title,projects),created:now,updated:now,score,checks:rules.length,valid:plan.rooms.length > 0 && score === rules.length};
         if (!saveProjects([project,...projects])) throw new Error("The browser could not save the imported plan.");
@@ -648,23 +647,39 @@
 
   /* ---------- templates (data in js/templates.js) ---------- */
   const templateList = $("[data-template-list]");
-  if (templateList && window.BPTemplates) initTemplates();
 
-  function templatePreview(t) {
-    const T = window.BPTemplates, K = window.BPCore, C = window.BPCatalog;
-    const need = T.footprintFt(t);
-    const { rooms } = T.instantiate(t, { width: need.width, length: need.length }, {});
-    const colors = { bedroom: "#e8e1ed", bathroom: "#deebea", kitchen: "#f0e7d6", living: "#e2ebdc", dining: "#efe6d3", work: "#e3e6f0", utility: "#ecebe3", circulation: "#f6f4ec", leisure: "#f1e3e3", outdoor: "#dce8d5", garage: "#e9e8df" };
-    const body = rooms.map((r) => {
-      const R = K.ftRect(r);
-      return `<rect x="${R.x}" y="${R.y}" width="${R.w}" height="${R.h}" fill="${colors[C.categoryOf(r)] || "#eee"}" stroke="#6f7f70" stroke-width=".5"${C.categoryOf(r) === "outdoor" ? ' stroke-dasharray="1.2 .8"' : ""}><title>${escapeHTML(r.name)}</title></rect>`;
-    }).join("") + rooms.flatMap((r) => r.openings.filter((o) => o.kind !== "window").map((o) => {
-      const s = K.openingSegment(r, o);
-      const col = o.kind === "entrance" ? "#c0703c" : "#fbfaf4";
-      return s.orient === "h" ? `<line x1="${s.a}" y1="${s.line}" x2="${s.b}" y2="${s.line}" stroke="${col}" stroke-width="1.1"/>` : `<line x1="${s.line}" y1="${s.a}" x2="${s.line}" y2="${s.b}" stroke="${col}" stroke-width="1.1"/>`;
-    })).join("");
-    return `<svg class="template-svg" viewBox="-1 -1 ${need.width + 2} ${need.length + 2}" role="img" aria-label="Plan preview of ${escapeHTML(t.title)}">${body}</svg>`;
+  const previewCache = new Map();
+  function showTemplatePreview(node) {
+    const id = node.dataset.templatePreview;
+    if (!previewCache.has(id)) {
+      const T = window.BPTemplates;
+      const t = T.TEMPLATES.find(template => template.id === id);
+      if (!t) return;
+      const need = T.footprintFt(t);
+      const { project } = T.instantiate(t, { width: need.width, length: need.length }, {});
+      previewCache.set(id, window.BPIso.plan(project, "Isometric cutaway of " + escapeHTML(t.title)));
+    }
+    node.innerHTML = previewCache.get(id);
   }
+
+  const previewObserver = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      showTemplatePreview(entry.target);
+      observer.unobserve(entry.target);
+    }
+  }, { rootMargin: "240px" }) : null;
+
+  function observePreviews(container) {
+    $$("[data-template-preview]", container).forEach((node) => {
+      if (previewObserver) previewObserver.observe(node);
+      else showTemplatePreview(node);
+    });
+  }
+
+  if (window.BPTemplates && templateList) initTemplates();
+  if (window.BPIso && !templateList) observePreviews(document);
+
 
   function initTemplates() {
     const T = window.BPTemplates;
@@ -684,10 +699,16 @@
       ["three", "3 bedrooms", (r) => r.template.beds >= 3],
       ["office", "Home office", (r) => r.template.tags.includes("office")],
       ["accessible", "Accessible", (r) => r.template.tags.includes("accessible")],
-      ["outdoor", "Courtyard & patio", (r) => r.template.tags.includes("courtyard") || r.template.tags.includes("l-shape")],
+      ["outdoor", "Courtyard & patio", (r) => r.template.tags.includes("courtyard") || r.template.tags.includes("l-shape") || r.template.tags.includes("court-outdoor")],
+      ["diagnostic", "Diagnostic plans", (r) => r.template.tags.includes("diagnostic")],
       ["garage", "Garage", (r) => r.template.tags.includes("garage")],
     ];
-    let active = "all";
+    let active = "all", category = "all", limit = 18;
+    const categoryPicker = $("[data-template-category]");
+    const archetypes = new Map(T.TEMPLATES.filter(t => t.category).map(t => [t.category, t.tag]));
+    categoryPicker.append(...Array.from(archetypes, ([value,label]) => new Option(label,value)));
+    categoryPicker.append(new Option("Original layouts","original"));
+    categoryPicker.addEventListener("change", () => { category = categoryPicker.value; limit = 18; render(); });
     const filterBar = $("[data-template-filters]");
     filterBar.innerHTML = FILTERS.map(([id, label, fn]) => `<button type="button" class="chip-button filter-chip" data-filter="${id}" aria-pressed="${id === active}">${label} <small>${ranked.filter(fn).length}</small></button>`).join("");
 
@@ -697,30 +718,41 @@
       const bigger = { width: Math.max(req.width, need.width), length: Math.max(req.length, need.length) };
       return `<article class="select-template-card${rec ? " recommended" : ""}${fits ? "" : " unfit"}" data-template-card="${t.id}">
         ${rec ? '<div class="recommend-ribbon">✳ RECOMMENDED</div>' : ""}
-        <div class="select-plan">${templatePreview(t)}<span class="template-tag">${escapeHTML(t.tag)}</span></div>
+        <div class="select-plan"><span class="template-preview" data-template-preview="${t.id}"></span><span class="template-tag">${escapeHTML(t.tag)}</span></div>
         <div class="select-card-content">
           <div class="select-title"><div><span class="match-label">CONCEPTUAL LAYOUT</span><h2>${escapeHTML(t.title)}</h2></div><span class="bedroom-count">${t.beds ? String(t.beds).padStart(2, "0") : "ST"} <small>${t.beds === 0 ? "STUDIO" : t.beds === 1 ? "BED" : "BEDS"}</small></span></div>
           <p>${escapeHTML(t.blurb)}</p>
-          <div class="template-specs"><span>⌂ ${t.beds ? plural(t.beds, "bedroom") : "Studio"}</span><span>◌ ${plural(t.baths, "bathroom")}</span><span>▧ ${T.builtArea(t).toLocaleString()} sq ft</span><span>⬚ needs ${need.width} × ${need.length} ft</span></div>
+          <div class="template-specs"><span>⌂ ${t.beds ? plural(t.beds, "bedroom") : "Studio"}</span><span>◌ ${plural(t.baths, "bathroom")}</span><span>▧ ${(t.plotArea ?? T.builtArea(t)).toLocaleString()} sq ft${t.plotArea ? " plot" : ""}</span><span>⬚ needs ${need.width} × ${need.length} ft</span></div>
           ${fits ? "" : `<p class="fit-note">Needs at least a ${need.width} × ${need.length} ft plot – yours is ${req.width} × ${req.length} ft.</p>`}
-          <button type="button" class="btn ${rec ? "btn-dark" : "btn-outline"} btn-full select-template" data-use-template="${t.id}" ${fits ? "" : `data-bigger="${bigger.width}x${bigger.length}"`}>${fits ? "Use this layout" : `Use it on a ${bigger.width} × ${bigger.length} ft plot`} <span>↗</span></button>
+          <button type="button" class="btn ${rec ? "btn-dark" : "btn-outline"} btn-full select-template" data-use-template="${t.id}" ${fits ? "" : `data-bigger="${bigger.width}x${bigger.length}"`}>${fits ? "Open in Editor" : `Use it on a ${bigger.width} × ${bigger.length} ft plot`} <span>↗</span></button>
         </div>
       </article>`;
     }
     function render() {
       const fn = FILTERS.find((f) => f[0] === active)[2];
-      const shown = ranked.filter(fn);
-      templateList.innerHTML = (active === "all" ? `<article class="select-template-card blank-card"><div class="select-plan blank-plan"><span aria-hidden="true">＋</span></div><div class="select-card-content"><div class="select-title"><div><span class="match-label">NO TEMPLATE</span><h2>Start with a blank plan</h2></div></div><p>An empty ${req.width} × ${req.length} ft plot. Add rooms from the palette, or ask the AI architect to draw a layout for you.</p><button type="button" class="btn btn-outline btn-full" data-start-blank>Start blank <span>↗</span></button></div></article>` : "")
-        + (shown.length ? shown.map(card).join("") : '<p class="empty-filter">No layouts match this filter.</p>');
+      const shown = ranked.filter(r => fn(r) && (category === "all" || (r.template.category || "original") === category));
+      $$("[data-template-preview]", templateList).forEach(node => previewObserver?.unobserve(node));
+      templateList.innerHTML = (active === "all" && category === "all" ? `<article class="select-template-card blank-card"><div class="select-plan blank-plan"><span aria-hidden="true">＋</span></div><div class="select-card-content"><div class="select-title"><div><span class="match-label">NO TEMPLATE</span><h2>Start with a blank plan</h2></div></div><p>An empty ${req.width} × ${req.length} ft plot. Add rooms from the palette, or ask the AI architect to draw a layout for you.</p><button type="button" class="btn btn-outline btn-full" data-start-blank>Start blank <span>↗</span></button></div></article>` : "")
+        + (shown.length ? shown.slice(0,limit).map(card).join("") : '<p class="empty-filter">No layouts match this filter.</p>');
+      templateList.insertAdjacentHTML('beforeend', shown.length > limit ? '<div class="template-more"><button class="btn btn-outline" type="button" data-template-more>Show more layouts</button></div>' : '');
+      observePreviews(templateList);
     }
     filterBar.addEventListener("click", (event) => {
       const b = event.target.closest("[data-filter]");
       if (!b) return;
       active = b.dataset.filter;
+      limit = 18;
       $$("[data-filter]", filterBar).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       render();
     });
     templateList.addEventListener("click", (event) => {
+      if (event.target.closest("[data-template-more]")) {
+        const after = templateList.querySelectorAll("[data-template-card]").length;
+        limit += 18;
+        render();
+        templateList.querySelectorAll("[data-template-card]")[after]?.querySelector("button")?.focus();
+        return;
+      }
       if (event.target.closest("[data-start-blank]")) { startBlank(req, "templates.html"); return; }
       const b = event.target.closest("[data-use-template]");
       if (!b) return;
@@ -736,7 +768,277 @@
 
   /* ---------- shared helpers for the editor (js/editor.js) ---------- */
   window.BP = {
-    STORAGE, read, write, remove, toast, uid, escapeHTML, clamp, plural, $, $$,
+    hashPassword, STORAGE, read, write, remove, toast, uid, escapeHTML, clamp, plural, $, $$,
     loadProjects, saveProjects, uniqueTitle, sanitizeReq, loggedIn, createProject, startBlank,
   };
 })();
+
+/* Editorial interactions. Application actions continue to use their original controls. */
+document.addEventListener?.("DOMContentLoaded", () => {
+  const one = (selector, parent = document) => parent.querySelector(selector);
+  const all = (selector, parent = document) => Array.from(parent.querySelectorAll(selector));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const behavior = () => reduced.matches ? "instant" : "smooth";
+  const frame = callback => {
+    let queued = false;
+    return () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; callback(); });
+    };
+  };
+  function setupStory(scene) {
+    const buttons = all("[data-stage]", scene);
+    const frames = all(".story-drawing img", scene);
+    const rooms = all("[data-map-room]", scene);
+    const head = one("h1", scene);
+    let active = -1;
+
+    function show(index) {
+      if (index === active) return;
+      active = index;
+      const [first, accent] = buttons[index].dataset.title.split("|");
+      const em = document.createElement("em");
+      em.textContent = accent;
+      head.replaceChildren(first, em);
+      one(".story-description", scene).textContent = buttons[index].dataset.description;
+      one("[data-story-check]", scene).textContent = index === 4 ? "6 / 6 passed" : "Pending";
+      one("[data-story-stage]", scene).textContent = "0" + (index + 1) + " / 05";
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === index)));
+      frames.forEach((img, i) => {
+        img.classList.toggle("is-current", i === index);
+        img.setAttribute("aria-hidden", String(i !== index));
+      });
+      rooms.forEach((room, i) => room.classList.toggle("lit", i < Math.ceil(index * rooms.length / 4)));
+      if (!reduced.matches) head.animate?.([{opacity:.15, transform:"translateY(8px)"},{opacity:1, transform:"none"}],{duration:330});
+      document.dispatchEvent(new CustomEvent("blueprint:stage-visible", {detail:index}));
+    }
+    document.addEventListener("blueprint:select-stage", event => {
+      show(event.detail);
+      scene.classList.toggle("drawing-open", event.detail > 0);
+    });
+    show(0);
+  }
+  const story = one(".build-scene");
+  if (story) setupStory(story);
+
+  function setupCarousel(track) {
+    const cards = Array.from(track.children);
+    const controls = document.createElement("div");
+    controls.className = "carousel-nav";
+    const prev = document.createElement("button");
+    const next = document.createElement("button");
+    const count = document.createElement("output");
+    const name = track.closest("section").id;
+    for (const [button,delta] of [[prev,-1],[next,1]]) {
+      button.type = "button";
+      button.textContent = delta < 0 ? "←" : "→";
+      button.setAttribute("aria-label", (delta < 0 ? "Previous " : "Next ") + name + " card");
+      button.addEventListener("click", () => center(Math.max(0,Math.min(cards.length-1,current+delta))));
+    }
+    controls.append(prev,count,next);
+    track.after(controls);
+    let current = 0;
+    function center(index, motion = behavior()) {
+      track.scrollTo({left:track.scrollLeft + cards[index].getBoundingClientRect().left + cards[index].getBoundingClientRect().width / 2 - track.getBoundingClientRect().left - track.clientWidth / 2, behavior:motion});
+    }
+    function sync() {
+      const middle = track.getBoundingClientRect().left + track.clientWidth / 2;
+      const offsets = cards.map(card => { const r=card.getBoundingClientRect(); return Math.abs(r.left+r.width/2-middle); });
+      current = offsets.indexOf(Math.min(...offsets));
+      cards.forEach((card,i)=>card.classList.toggle("in-focus",i===current));
+      prev.disabled = !current;
+      next.disabled = current === cards.length - 1;
+      count.value = String(current+1).padStart(2,"0")+" / "+String(cards.length).padStart(2,"0");
+    }
+    track.addEventListener("scroll",frame(sync),{passive:true});
+    addEventListener("resize",frame(sync));
+    let drag;
+    track.addEventListener("pointerdown",e=>{
+      if(e.pointerType!=="mouse" || e.button!==0 || e.target.closest("a,button"))return;
+      drag={x:e.clientX,left:track.scrollLeft};
+      track.setPointerCapture(e.pointerId);
+      track.classList.add("dragging");
+    });
+    track.addEventListener("pointermove",e=>{if(drag)track.scrollLeft=drag.left+drag.x-e.clientX;});
+    track.addEventListener("lostpointercapture",()=>{if(drag){drag=null;track.classList.remove("dragging");sync();center(current);}});
+    track.addEventListener("focusin",e=>{const i=cards.indexOf(e.target.closest("article"));if(i>=0)center(i);});
+    center(Math.floor(cards.length/2),"instant");
+    sync();
+  }
+  all("#features .feature-grid,#templates .template-grid").forEach(setupCarousel);
+
+  const form = one(".requirements-form");
+  if (form) {
+    const steps=all(".wizard-step",form), buttons=all("[data-wizard-tab]",form);
+    const submit=one('[type="submit"]',form), width=form.elements.namedItem("width"), length=form.elements.namedItem("length");
+    let current=0;
+    function switchStep(n,focus=false) {
+      if(n===1){
+        const invalid=[width,length].find(el=>!el.validity.valid);
+        if(invalid){switchStep(0);invalid.reportValidity();return;}
+      }
+      current=n;
+      steps.forEach((step,i)=>step.hidden=i!==n);
+      buttons.forEach((btn,i)=>btn.setAttribute("aria-pressed",String(i===n)));
+      submit.hidden=n===0;
+      if(focus)one("input,select",steps[n])?.focus({preventScroll:true});
+    }
+    function area(){
+      const valid=[width,length].every(el=>el.value && el.validity.valid);
+      one("[data-live-area]").textContent=valid?(Number(width.value)*Number(length.value)).toLocaleString()+" sq ft":"Enter plot dimensions";
+    }
+    buttons.forEach((btn,i)=>btn.addEventListener("click",()=>switchStep(i,true)));
+    one(".wizard-next",form).addEventListener("click",()=>switchStep(1,true));
+    form.addEventListener("submit",e=>{if(current===0){e.preventDefault();e.stopImmediatePropagation();switchStep(1,true);}},true);
+    form.addEventListener("input",area);
+    switchStep(0);
+    area();
+  }
+
+  function addIndicator(group) {
+    group.classList.add("pill-track");
+    const update=frame(()=>{
+      const active=one('[aria-selected="true"],[aria-pressed="true"],.active',group);
+      if(!active || !active.offsetWidth){group.style.setProperty("--pw","0px");return;}
+      group.style.setProperty("--px",active.offsetLeft+"px");
+      group.style.setProperty("--py",active.offsetTop+"px");
+      group.style.setProperty("--pw",active.offsetWidth+"px");
+      group.style.setProperty("--ph",active.offsetHeight+"px");
+    });
+    new MutationObserver(update).observe(group,{childList:true,subtree:true,attributes:true,attributeFilter:["class","aria-pressed","aria-selected"]});
+    new ResizeObserver(update).observe(group);
+    document.fonts?.ready.then(update);
+    update();
+  }
+const category = one("[data-template-category]");
+  if (category) {
+    const pills = document.createElement("div");
+    pills.className = "category-pills";
+    pills.setAttribute("role", "group");
+    pills.setAttribute("aria-label", "Layout category");
+    for (const option of category.options) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = option.text;
+      b.value = option.value;
+      b.addEventListener("click", () => {
+        category.value = b.value;
+        category.dispatchEvent(new Event("change", {bubbles:true}));
+      });
+      pills.append(b);
+    }
+    const syncCategory = () => {
+      for (const b of pills.children) b.setAttribute("aria-pressed", String(b.value === category.value));
+    };
+    category.closest("label").after(pills);
+    category.addEventListener("change", syncCategory);
+    syncCategory();
+  }
+  const collapse = one(".inspector-collapse");
+  if (collapse) {
+    collapse.addEventListener("click", () => {
+      const closed = one(".editor-layout").classList.toggle("inspector-collapsed");
+      collapse.setAttribute("aria-expanded", String(!closed));
+      collapse.setAttribute("aria-label", closed ? "Expand inspector" : "Collapse inspector");
+      collapse.lastElementChild.textContent = closed ? "‹" : "›";
+    });
+  }
+
+  all(".category-pills,.main-nav,.app-nav,.palette-tabs,.inspector-tabs,.template-filters,.wizard-tabs,.seg[role=tablist]").forEach(addIndicator);
+  const nav=one(".main-nav");
+  if(nav){
+    const links=all("a",nav);
+    const sections=links.map(a=>a.hash && document.getElementById(a.hash.slice(1)));
+    const sync=frame(()=>{
+      let active=0;
+      sections.forEach((el,i)=>{if(el && el.getBoundingClientRect().top<innerHeight*.45)active=i;});
+      links.forEach((a,i)=>{a.classList.toggle("active",i===active);if(i===active)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current");});
+    });
+    addEventListener("scroll",sync,{passive:true});
+    sync();
+  }
+
+  const bar=one(".context-bar");
+  if(bar){
+    const canvas=one("#floorplan-canvas");
+    const inspect=one('[data-tab="room"]');
+    const sync=frame(()=>{
+      const furniture=one(".furn.selected",canvas),rooms=all(".canvas-room.selected",canvas);
+      bar.hidden=!furniture && rooms.length===0;
+      one("[data-context-label]",bar).textContent=furniture?"Furniture selected":rooms.length===1?(one(".room-name",rooms[0])?.textContent || "Room selected"):rooms.length+" rooms";
+    });
+    new MutationObserver(sync).observe(canvas,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+    bar.addEventListener("click",e=>{
+      const action=e.target.closest("button")?.dataset.context;
+      if(action==="inspect"){if(one(".inspector-collapse")?.getAttribute("aria-expanded")==="false")one(".inspector-collapse").click();inspect.click();inspect.focus();inspect.scrollIntoView({block:"nearest",behavior:behavior()});}
+      if(action==="delete")one("[data-delete-selection]").click();
+    });
+    sync();
+  }
+  let leaving=false;
+  addEventListener("pageshow",()=>{leaving=false;document.documentElement.classList.remove("leaving");});
+  document.addEventListener("click",e=>{
+    const a=e.target.closest?.("a[href]");
+    if(!a || e.defaultPrevented || e.button!==0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.hasAttribute("download") || (a.target && a.target!=="_self") || a.hasAttribute("data-logout") || reduced.matches)return;
+    const url=new URL(a.href,location.href);
+    if(url.origin!==location.origin || !/\/(?:index|templates|requirements|editor|dashboard|login|signup|profile)\.html$/.test(url.pathname))return;
+    if(a.getAttribute("href").startsWith("#") || (url.pathname===location.pathname && url.search===location.search && url.hash))return;
+    e.preventDefault();
+    if(leaving)return;
+    leaving=true;
+    document.documentElement.classList.add("leaving");
+    setTimeout(()=>location.assign(url.href),350);
+  });
+});
+
+
+document.addEventListener?.("DOMContentLoaded", () => {
+  const header = document.querySelector(".site-header");
+  if (!header) return;
+  const buttons = [...header.querySelectorAll(".panel-trigger")];
+  const panels = buttons.map(b => document.getElementById(b.getAttribute("aria-controls")));
+  const mobile = header.querySelector(".menu-toggle");
+  const nav = header.querySelector(".main-nav");
+  let active = -1, timer, pinned = false;
+  function select(index) {
+    clearTimeout(timer);
+    if (active !== index) pinned = false;
+    active = index;
+    buttons.forEach((b,i) => {
+      b.setAttribute("aria-expanded",String(i===index));
+      panels[i].inert = i!==index;
+      panels[i].classList.toggle("shown",i===index);
+    });
+    header.classList.toggle("sheet-open",index>=0);
+  }
+  buttons.forEach((button,i) => {
+    button.addEventListener("pointerenter",e => {
+      if (e.pointerType==="mouse" && !nav.classList.contains("open")) select(i);
+    });
+    button.addEventListener("click",e => {
+      if (active===i && pinned) { select(-1); return; }
+      select(i);
+      pinned=true;
+      if (e.detail===0) panels[i].querySelector(".sheet-close").focus();
+    });
+    panels[i].querySelector(".sheet-close").addEventListener("click",() => {
+      select(-1); button.focus();
+    });
+  });
+  header.addEventListener("pointerleave",() => {
+    if (!pinned && !panels[active]?.contains(document.activeElement)) timer=setTimeout(()=>select(-1),140);
+  });
+  header.addEventListener("pointerenter",()=>clearTimeout(timer));
+  header.addEventListener("focusout",e => { if(e.relatedTarget && !header.contains(e.relatedTarget)) select(-1); });
+  document.addEventListener("pointerdown",e=>{if(!header.contains(e.target))select(-1);});
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape" && active>=0){const b=buttons[active];select(-1);b.focus();}
+  });
+  mobile.addEventListener("click",()=>select(-1));
+  header.addEventListener("click", e=>{
+    if(e.target.closest(".nav-sheet a")){
+      select(-1);nav.classList.remove("open");mobile.setAttribute("aria-expanded","false");
+    }
+  });
+});

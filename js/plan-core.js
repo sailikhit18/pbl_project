@@ -8,8 +8,8 @@
   const FT = 2;
   const SIDES = ["top", "right", "bottom", "left"];
   const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" };
-  const PASSAGES = new Set(["door", "double-door", "sliding-door", "entrance", "opening", "garage-door"]);
-  const isWindow = (kind) => kind === "window" || kind === "bay-window";
+  const PASSAGES = new Set(["door", "double-door", "sliding-door", "entrance", "opening", "garage-door", "french-door", "pocket-door", "bi-fold-door", "service-door"]);
+  const isWindow = (kind) => kind === "window" || kind === "bay-window" || Boolean(C.OPENING_TYPES[kind]?.window);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const round1 = (v) => Math.round(v * 2) / 2; // snap to 0.5 ft
   let idCounter = 0;
@@ -212,7 +212,7 @@
   function doorBetween(a, b, kind = "door", width = null) {
     const s = sharedSpan(a, b);
     if (!s || s.len < 3) return null;
-    const w = Math.min(width ?? (kind === "opening" ? Math.min(6, s.len - 1) : 3), s.len - 0.5);
+    const w = Math.min(width ?? (kind === "opening" ? Math.min(6, s.len - 1) : C.OPENING_TYPES[kind]?.width ?? 3), s.len - 0.5);
     const o = { id: newId("op"), kind, side: s.side, offset: round1((s.a + s.b) / 2 - w / 2 - s.wallStart), width: round1(w), swing: "left" };
     a.openings.push(o);
     return o;
@@ -463,7 +463,7 @@
   function validate(project) {
     const rooms = project.rooms;
     const req = project.requirements;
-    const cols = Math.floor(req.width / FT), rows = Math.floor(req.length / FT);
+    const cols = (req.width / FT), rows = (req.length / FT);
     const rules = [];
     const add = (id, name, bad, okText, badText, threshold, fix, action, offenders = [], items = []) =>
       rules.push({ id, name, status: bad ? "fail" : "pass", detail: bad ? badText : okText, threshold, fix: bad ? fix : "", action, offenders: offenders.map((r) => r.id), items });
@@ -555,7 +555,7 @@
   }
   function applyFix(action, project, helpers = {}) {
     const rooms = project.rooms;
-    const cols = Math.floor(project.requirements.width / FT), rows = Math.floor(project.requirements.length / FT);
+    const cols = (project.requirements.width / FT), rows = (project.requirements.length / FT);
     const plot = { x: 0, y: 0, w: cols, h: rows };
     const build = buildableRect(project.plot, cols, rows);
     let note = "";
@@ -643,7 +643,7 @@
   }
   const MIN_CELLS = 2; // rooms stay at least 4 ft in each direction
   function canHold(project, rect, ignoreIds) {
-    const cols = Math.floor(project.requirements.width / FT), rows = Math.floor(project.requirements.length / FT);
+    const cols = (project.requirements.width / FT), rows = (project.requirements.length / FT);
     if (rect.w < MIN_CELLS || rect.h < MIN_CELLS) return "A room can’t be narrower than 4 ft.";
     if (rect.x < 0 || rect.y < 0 || rect.x + rect.w > cols || rect.y + rect.h > rows) return "That would push the room past the plot edge.";
     const hit = project.rooms.find((o) => !ignoreIds.includes(o.id) && overlaps(rect, o));
@@ -747,7 +747,7 @@
   const meetsMin = (r) => sqft(r) >= C.subtypeOf(r).minArea && Math.min(r.w, r.h) * FT >= C.subtypeOf(r).minWidth;
   // Free spot of the given size, nearest to the room's current place; optionally touching a room you can walk to
   function nearestFreeSpot(p, room, w = room.w, h = room.h, needOpen = false) {
-    const cols = Math.floor(p.requirements.width / FT), rows = Math.floor(p.requirements.length / FT);
+    const cols = (p.requirements.width / FT), rows = (p.requirements.length / FT);
     const others = p.rooms.filter((r) => r.id !== room.id);
     const open = needOpen ? others.filter((r) => reachability(others).open.has(r.id)) : [];
     let best = null;
@@ -783,7 +783,7 @@
     const p = project, out = [];
     const add = (key, label, cost, apply, meaning = false) => out.push({ key, rule: rule.id, label, cost, apply, meaning });
     const offenders = rule.offenders.map((id) => roomIn(p, id)).filter(Boolean);
-    const cols = Math.floor(p.requirements.width / FT), rows = Math.floor(p.requirements.length / FT);
+    const cols = (p.requirements.width / FT), rows = (p.requirements.length / FT);
     switch (rule.id) {
       case "A":
         add("snap", "Snap every room to whole grid cells", 1, (q) => { applyFix("snap", q); });

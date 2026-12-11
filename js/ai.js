@@ -631,14 +631,14 @@
         changed = true; say(room ? `Cleared the furniture in the ${room.name.toLowerCase()}.` : "Cleared all furniture.");
         continue;
       }
-      if ((m = lower.match(/^add (?:an? )?(window|door|main entrance|entrance|archway|opening)s? (?:to|in|on) (.+?)(?: (?:on|facing) (?:the )?(north|south|east|west|top|bottom|left|right)(?: side| wall)?)?$/))) {
+      if ((m = lower.match(/^add (?:an? )?(window|door|main entrance|entrance|archway|opening|french[- ]door|pocket[- ]door|bi[- ]fold[- ]door|ventilator|corner[- ]window|service[- ]door)s? (?:to|in|on) (.+?)(?: (?:on|facing) (?:the )?(north|south|east|west|top|bottom|left|right)(?: side| wall)?)?$/))) {
         const room = findRoom(project.rooms, m[2], last);
         if (!room) { say(`I couldn’t find “${m[2]}”.`); continue; }
-        const kind = { window: "window", door: "door", "main entrance": "entrance", entrance: "entrance", archway: "opening", opening: "opening" }[m[1]];
+        const kind = { window: "window", door: "door", "main entrance": "entrance", entrance: "entrance", archway: "opening", opening: "opening" }[m[1]] || m[1].replaceAll(" ", "-");
         const sideWord = m[3];
         const side = sideWord ? ({ north: "top", south: "bottom", east: "right", west: "left" }[sideWord] || sideWord) : null;
         const o = K.placeOpening(project.rooms, room, kind, side); // only on a valid wall section
-        if (!o) { say(`There’s no ${kind === "window" || kind === "entrance" ? "outside " : ""}wall section on the ${room.name.toLowerCase()}${side ? ` ${{ top: "north", bottom: "south", left: "west", right: "east" }[side]} side` : ""} long enough for that.`); continue; }
+        if (!o) { say(`There’s no ${K.isWindow(kind) || kind === "entrance" ? "outside " : ""}wall section on the ${room.name.toLowerCase()}${side ? ` ${{ top: "north", bottom: "south", left: "west", right: "east" }[side]} side` : ""} long enough for that.`); continue; }
         if (kind === "entrance") project.rooms.forEach((r) => { r.openings = r.openings.filter((x) => x.kind !== "entrance" || x === o); });
         last = room.id; changed = true; say(`Added a ${C.OPENING_TYPES[kind].label.toLowerCase()} to the ${room.name.toLowerCase()} on the ${{ top: "north", bottom: "south", left: "west", right: "east" }[o.side]} wall.`);
         continue;
@@ -841,7 +841,7 @@
       const wishes = out.adjacency.filter((w) => w && KEYS.includes(w.a) && KEYS.includes(w.b) && w.a !== w.b && ["next-to", "near", "far-from"].includes(w.want)).slice(0, 10).map((w) => ({ a: w.a, b: w.b, want: w.want, source: "you" }));
       wishes.forEach((w) => { if (!b.adjacency.some((x) => x.a === w.a && x.b === w.b)) b.adjacency.push(w); });
     }
-    if (Array.isArray(out.understood)) b.understood = out.understood.slice(0, 12).map((x) => String(x).slice(0, 80));
+    // Keep the brief summary derived from the user’s words.
     return { brief: b, source: "Qwen" };
   }
   /* The model chooses actions from a fixed list (a JSON schema, like function calling). Each action is turned
@@ -861,7 +861,7 @@
       case "rename_room": return room && a.newName && `rename ${room} to ${clean(a.newName)}`;
       case "rotate_room": return room && `rotate ${room}`;
       case "furnish": return `furnish ${room || "everything"}`;
-      case "add_opening": return room && ["door", "window", "archway", "main entrance"].includes(a.openingKind) && `add a ${a.openingKind} to ${room}${["north", "south", "east", "west"].includes(a.side) ? ` on the ${a.side} side` : ""}`;
+      case "add_opening": return room && (["archway", "main entrance"].includes(a.openingKind) || Object.hasOwn(C.OPENING_TYPES, a.openingKind)) && `add a ${a.openingKind} to ${room}${["north", "south", "east", "west"].includes(a.side) ? ` on the ${a.side} side` : ""}`;
       case "add_door_between": return room && target && `add a door between ${room} and ${target}`;
       case "lock_room": return room && `lock ${room}`;
       case "fix_all": return "fix all problems";
@@ -871,13 +871,59 @@
     }
   }
   const planSummary = (project) => project.rooms.map((r) => ({ name: r.name, type: C.subtypeOf(r).label, x: r.x * FT, y: r.y * FT, w: r.w * FT, h: r.h * FT }));
-  async function command(text, api) {
-    const out = await remote("command", { text: String(text).slice(0, 500), plan: planSummary(api.project) });
-    let commands = Array.isArray(out?.actions) ? out.actions.slice(0, 8).map(actionToCommand).filter(Boolean) : [];
-    if (!commands.length && Array.isArray(out?.commands)) commands = out.commands.filter((c) => typeof c === "string" && c.trim()).slice(0, 8).map((c) => c.replace(/[.;]+/g, " ").slice(0, 200)); // older server
-    const res = runCommands(commands.length ? commands.join(". ") : text, api);
-    return { ...res, source: commands.length ? "Qwen" : "built-in", commands };
+function planAnswer(kind, subject, project) {
+    const rooms = project.rooms;
+    const match = rooms.filter(r => subject && r.name.toLowerCase() === subject.toLowerCase());
+    const measurements = r => r.name + " measures " + (r.w*FT) + " × " + (r.h*FT) + " ft (" + (r.w*r.h*FT*FT) + " sq ft).";
+    if (subject && match.length !== 1) return "Which room do you mean? Choose its exact name from the plan.";
+    switch (kind) {
+      case "rooms": return rooms.length ? "The plan contains " + rooms.length + " spaces: " + rooms.map(r=>r.name).join(", ") + "." : "The plan is empty.";
+      case "dimensions": return match.length ? measurements(match[0]) : "Which room would you like measured?";
+      case "plot": return "The current plot measures " + project.requirements.width + " × " + project.requirements.length + " ft.";
+      case "checks": return K.validate(project).map(rule=>rule.id+" · "+rule.name+": "+rule.status).join(". ");
+      case "cost": {
+        const estimate=estimateCost(project);
+        return "Planning estimate: "+estimate.fmt(estimate.low)+" to "+estimate.fmt(estimate.high)+" using "+estimate.rateLabel+". Actual contractor quotes may differ.";
+      }
+      case "furniture": {
+        const items=(project.furniture || []).filter(f=>!match.length || K.roomContaining([match[0]],f));
+        const counts=new Map();
+        for (const f of items) { const name=C.FURNITURE_BY_ID[f.kind]?.label || f.kind; counts.set(name,(counts.get(name)||0)+1); }
+        return items.length ? Array.from(counts,([n,c])=>n+" × "+c).join(", ")+ "." : "There are no placed furnishings in this space.";
+      }
+      case "study": {
+        const room=rooms.find(r=>["study","home-office","library"].includes(r.subtype));
+        return room ? "Consider the "+room.name+" because it is already designated for work or study. "+measurements(room)+" Noise levels require an on-site check." : "There is no dedicated study in this plan. Select a candidate room and ask for its dimensions to check desk placement.";
+      }
+      case "clarify": return "Which room and change do you have in mind? Use the room name shown on the canvas.";
+      default: return "I can verify room sizes, plot dimensions, furnishings and design checks from this plan. I don’t have enough information to verify that request.";
+    }
   }
+  async function command(text, api) {
+    const plan=api.project;
+    const answer=(reply,source="plan")=>({reply,source,changed:false,lastRoomId:api.lastRoomId,commands:[]});
+    const out=await remote("command",{text:String(text).slice(0,800),plot:plan.requirements,plan:planSummary(plan)});
+    if (!out) return {...runCommands(text,api),source:"built-in",commands:[]};
+    const actions=Array.isArray(out.actions)?out.actions:[];
+    if (!actions.length) return answer(planAnswer(out.answerKind,out.subject,plan));
+    const editRequest=/^\s*(?:(?:please|kindly)\s+|(?:can|could|would)\s+you\s+(?:please\s+)?|i(?:'d like| want)(?: you)? to\s+)*(add|place|create|remove|delete|move|shift|resize|enlarge|shrink|expand|make|swap|rename|rotate|furnish|decorate|lock|fix|repair|turn|change|put|increase|decrease)\b/i;
+    if (!editRequest.test(text) || /\b(do not|don't|don't ever|never|without|what if|hypothetical)\b/i.test(text)) return answer(planAnswer(out.answerKind,out.subject,plan));
+    const names=plan.rooms.map(r=>r.name.toLowerCase());
+    const exact=name=> names.filter(n=>n===name.toLowerCase()).length===1;
+    const types=Object.values(C.SUBTYPES).flatMap(r=>[r.id,r.label].map(x=>x.toLowerCase().replace(/-/g," ")));
+    const commands=[];
+    for (const action of actions) {
+      if ([action.room, action.target].filter(Boolean).some(name=>!exact(name))) return answer(planAnswer("clarify",null,plan));
+      if (action.action==="add_room" && !types.includes(String(action.roomType).toLowerCase().replace(/-/g," "))) return answer("Choose a room type from the Add items palette.");
+      if (action.action==="remove_room" && !/\b(remove|delete)\b/i.test(text)) return answer("Please explicitly request removal and name the room.");
+      const cmd=actionToCommand(action);
+      if (!cmd) return answer(planAnswer("clarify",null,plan));
+      commands.push(cmd);
+    }
+    const result=runCommands(commands.join(". "),api);
+    return {...result,source:"Qwen",commands};
+  }
+
   // Ask the model for repair ideas; each idea comes back as editor commands for the editor to test
   async function repairIdeas(failing, project) {
     const out = await remote("repair", {
@@ -888,10 +934,7 @@
     return out.ideas.slice(0, 3).map((i) => ({ why: String(i?.why || "").slice(0, 200), commands: (Array.isArray(i?.actions) ? i.actions : []).slice(0, 6).map(actionToCommand).filter(Boolean) })).filter((i) => i.commands.length);
   }
   async function explainRemote(rule, project) {
-    const local = explain(rule, project);
-    const out = await remote("explain", { rule: { id: rule.id, name: rule.name, detail: rule.detail, items: (rule.items || []).slice(0, 8).map((i) => i.text) }, rooms: project.rooms.map((r) => ({ name: r.name, type: C.subtypeOf(r).label, w: r.w * FT, h: r.h * FT })) });
-    if (out && typeof out.text === "string" && out.text.trim()) return { ...local, text: out.text.slice(0, 600), source: "Qwen" };
-    return local;
+    return explain(rule, project);
   }
   async function renderStyle(payload) {
     if (!endpoint()) return { error: "Connect an AI image service to enable style renders (see README)." };

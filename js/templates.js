@@ -18,6 +18,7 @@
   const FT = K.FT;
 
   const TEMPLATES = [
+    ...(window.BPTemplateLayouts || []),
     {
       id: "compact-studio", title: "Compact Studio", tag: "COMPACT", beds: 0, baths: 1,
       tags: ["compact", "starter"],
@@ -174,7 +175,7 @@
   // Turn a template into editable rooms on the given plot. Returns { fits, need, rooms, furniture, project, rules }.
   function instantiate(t, requirements, plot = {}) {
     const req = { ...requirements };
-    const cols = Math.floor(req.width / FT), rows = Math.floor(req.length / FT);
+    const cols = req.width / FT, rows = req.length / FT;
     const build = K.buildableRect(plot, cols, rows);
     const [w, h] = t.size;
     const need = footprintFt(t);
@@ -192,10 +193,13 @@
     // number repeated default names ("Bedroom", "Bedroom 2", …)
     const seen = {};
     rooms.forEach((r) => { seen[r.name] = (seen[r.name] || 0) + 1; if (seen[r.name] > 1) r.name = `${r.name} ${seen[r.name]}`; });
-    (t.doors || []).forEach(([a, b, kind = "door", width]) => K.doorBetween(byKey[a], byKey[b], kind, width ?? (kind === "door" ? t.doorWidth || 3 : null)));
-    if (t.entrance) { const [key, side] = t.entrance; K.addOpening(byKey[key], "entrance", side, null, Math.max(3.5, t.doorWidth || 0)); }
+    (t.doors || []).forEach(([a, b, kind = "door", width, offset]) => {
+      const opening = K.doorBetween(byKey[a], byKey[b], kind, width ?? (kind === "door" ? t.doorWidth || 3 : null));
+      if (opening && offset != null) K.fitOpening(byKey[a], Object.assign(opening, { offset }));
+    });
+    if (t.entrance) { const [key, side, offset] = t.entrance; K.addOpening(byKey[key], "entrance", side, offset, Math.max(3.5, t.doorWidth || 0)); }
     (t.extra || []).forEach(([key, kind, side]) => K.addOpening(byKey[key], kind, side));
-    K.addMissingWindows(rooms);
+    K.addMissingWindows(rooms, { only: rooms.filter(r => !(t.noWindows || []).some(key => byKey[key] === r)).map(r => r.id) });
     const furniture = rooms.flatMap((r) => K.furnishRoom(r, rooms));
     const project = { requirements: req, plot: K.plotDefaults(plot), rooms, furniture };
     return { fits, need, rooms, furniture, project, rules: K.validate(project) };
@@ -203,11 +207,12 @@
 
   // Rank templates for a brief: bedroom match first, then bathrooms, garage, outdoor space and plot shape
   function recommend(req) {
-    const beds = Number(req.bedrooms) || 1, baths = Number(req.bathrooms) || 1;
-    const cols = Math.floor(req.width / FT), rows = Math.floor(req.length / FT);
+    const beds = Number(req.bedrooms ?? 1), baths = Number(req.bathrooms) || 1;
+    const cols = req.width / FT, rows = req.length / FT;
     return TEMPLATES.map((t) => {
       const fits = t.size[0] <= cols && t.size[1] <= rows;
       let score = fits ? 100 : 0;
+      if (t.tags.includes("diagnostic")) score -= 130;
       score -= Math.abs((t.beds || 0) - beds) * 18 + (t.beds === 0 && beds === 1 ? -8 : 0);
       score -= Math.abs(t.baths - baths) * 5;
       if (req.parking) score += t.tags.includes("garage") ? 12 : 0; else if (t.tags.includes("garage")) score -= 6;

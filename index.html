@@ -1,87 +1,222 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><style>html{background:#0b0c0e}</style>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f3eb"><link rel="icon" href="css/plan.svg"><meta name="description" content="Design, customise and check home floor plans in your browser.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B0C0E">
+<link rel="icon" href="css/plan.svg">
+<meta name="description" content="Design, customise and check home floor plans in your browser.">
   <title>Blueprint Designer — Design smarter, build better</title>
   
   
   
   <link rel="stylesheet" href="css/styles.css">
-  <script defer src="js/config.js"></script><script defer src="js/backend.js"></script><script defer src="js/app.js"></script>
-</head>
+  <script defer src="js/config.js">
+</script>
+<script defer src="js/backend.js">
+</script>
+<script defer src="js/catalog.js">
+</script>
+<script defer src="js/plan-core.js">
+</script>
+<script defer src="js/iso-icons.js">
+</script>
+<script defer src="js/template-layouts.js">
+</script>
+<script defer src="js/templates.js">
+</script>
+<script defer src="js/app.js">
+</script>
+<script src="js/appearance.js">
+</script></head>
 <body>
   <header class="site-header">
     <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3zM12 3v8m0 5v5M3 11h9m5 0h4m-9 0a5 5 0 0 1 5 5h-5"/></svg></span><span>blueprint<span class="brand-light">designer</span></span></a>
     <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav">
-      <a class="active" href="index.html">Home</a><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#templates">Templates</a><a href="#about">About us</a>
-    </nav>
-    <div class="header-actions"><a class="btn btn-quiet" href="login.html" data-guest-only>Log in</a><a class="btn btn-dark btn-sm" href="signup.html" data-guest-only>Get started <span aria-hidden="true">↗</span></a><a class="btn btn-dark btn-sm" href="dashboard.html">My workspace <span aria-hidden="true">↗</span></a></div>
-  </header>
+    <nav class="main-nav"><a href="index.html" class="active">Home</a><button type="button" class="panel-trigger" aria-expanded="false" aria-controls="panel-features">Features</button><button type="button" class="panel-trigger" aria-expanded="false" aria-controls="panel-how-it-works">How it works</button><button type="button" class="panel-trigger" aria-expanded="false" aria-controls="panel-templates">Templates</button><button type="button" class="panel-trigger" aria-expanded="false" aria-controls="panel-about">About us</button></nav>
+    <div class="header-actions"><a class="btn btn-dark btn-sm" href="signup.html" data-guest-only>Get started <span aria-hidden="true">↗</span></a><a class="btn btn-dark btn-sm" href="dashboard.html">My workspace <span aria-hidden="true">↗</span></a>
+</div>
+  <section class="nav-sheet" id="panel-features" aria-label="Features" inert><div class="sheet-inner"><div class="sheet-heading"><h2>Everything, under one roof.</h2><p>From the first rough idea to a plan that feels like home, we make the process clear, creative and a little less overwhelming.</p><button type="button" class="sheet-close" aria-label="Close panel">×</button></div><div class="sheet-cards"><a class="panel-card" href="requirements.html"><img class="panel-art" alt="" src="css/drawing-0.svg"><strong>Requirements, meet the right plan.</strong><span>Find templates that fit your plot, your rooms and the way you actually live.</span></a><a class="panel-card" href="requirements.html"><img class="panel-art" alt="" src="css/drawing-1.svg"><strong>A floor plan you can make yours.</strong><span>Move rooms around, fine-tune dimensions and shape every corner with ease.</span></a><a class="panel-card" href="requirements.html"><img class="panel-art" alt="" src="css/drawing-2.svg"><strong>Validate before you build.</strong><span>Helpful rules catch layout issues early and offer clear, practical fixes.</span></a><a class="panel-card" href="requirements.html"><img class="panel-art" alt="" src="css/drawing-3.svg"><strong>Suggestions that make sense.</strong><span>Understand why a change helps, then decide what feels right for your home.</span></a><a class="panel-card" href="signup.html"><img class="panel-art" alt="" src="css/drawing-4.svg"><strong>Your projects, all in one place.</strong><span>Pick up where you left off and keep every idea close at hand.</span></a></div><a class="sheet-jump" href="#features">Features ↓</a></div></section><section class="nav-sheet" id="panel-how-it-works" aria-label="How it works" inert><div class="sheet-inner"><div class="sheet-heading"><h2>Four little steps. A big feeling of progress.</h2><p>No design degree needed. Just tell us what matters and we’ll help you shape the rest.</p><button type="button" class="sheet-close" aria-label="Close panel">×</button></div><div class="sheet-cards"><a class="panel-card" href="requirements.html"><img class="panel-art" alt="" src="css/drawing-0.svg"><strong>Tell us what you need</strong><span>Start with your plot size and the rooms you have in mind.</span></a><a class="panel-card" href="requirements.html"><img class="panel-art" alt="" src="css/drawing-1.svg"><strong>Choose a place to begin</strong><span>Explore thoughtful 1, 2 and 3 bedroom templates.</span></a><a class="panel-card" href="requirements.html"><img class="panel-art" alt="" src="css/drawing-2.svg"><strong>Make the layout your own</strong><span>Arrange, adjust and refine things until they feel right.</span></a><a class="panel-card" href="requirements.html"><img class="panel-art" alt="" src="css/drawing-3.svg"><strong>Check it, then feel good</strong><span>Run helpful design checks and improve your plan as you go.</span></a></div><a class="sheet-jump" href="#how-it-works">How it works ↓</a></div></section><section class="nav-sheet" id="panel-templates" aria-label="Templates" inert><div class="sheet-inner"><div class="sheet-heading"><h2>Find a layout that feels like you.</h2><p>1 bedroom · 1 bath · 480 sq ft plot</p><button type="button" class="sheet-close" aria-label="Close panel">×</button></div><div class="sheet-cards"><a class="panel-card" href="templates.html"><span class="panel-art" data-template-preview="T004"></span><strong>The Starter Nest</strong><span>1 bedroom · 1 bath · 480 sq ft plot</span></a><a class="panel-card" href="templates.html"><span class="panel-art" data-template-preview="T012"></span><strong>Maple Court 780</strong><span>2 bedrooms · 2 baths · 780 sq ft plot</span></a><a class="panel-card" href="templates.html"><span class="panel-art" data-template-preview="T023"></span><strong>The Sapphire 1300</strong><span>3 bedrooms · 3 baths · 1,300 sq ft plot</span></a></div><a class="sheet-jump" href="#templates">Templates ↓</a></div></section><section class="nav-sheet" id="panel-about" aria-label="About us" inert><div class="sheet-inner"><div class="sheet-heading"><h2>Ready to break ground?</h2><p>Bring your ideas. We’ll bring a smarter way to shape them.</p><button type="button" class="sheet-close" aria-label="Close panel">×</button></div><div class="sheet-cards"><a class="panel-card panel-photo" href="requirements.html"><img alt="" src="css/interior.jpg"><strong>Start your first design ↗</strong></a></div><a class="sheet-jump" href="#about">About us ↓</a></div></section></header>
 
   <main>
+<section class="build-scene" aria-label="House construction stages">
+<div class="story-pin">
+<div class="story-surface">
+</div>
+<div class="story-layout">
+<div class="story-copy">
+<div class="eyebrow story-kicker"><i></i>Residential design studio</div>
+<h1>It all begins with <em>the plot.</em>
+</h1><p class="story-description">A 41 × 46 ft site, measured from boundary to boundary. A three-foot setback frames the buildable area.</p><a class="btn btn-dark" href="requirements.html">Start designing <span aria-hidden="true">↗</span></a>
+<div class="story-telemetry">
+<dl><dt>Plot area</dt><dd>1,886 sq ft</dd>
+</dl>
+<dl><dt>Compliance</dt><dd data-story-check>Pending</dd>
+</dl>
+<dl><dt>Active stage</dt><dd data-story-stage>01 / 05</dd>
+</dl>
+</div>
+</div>
+<figure class="story-drawing"><img src="css/drawing-0.svg" alt="Site survey drawing of the reference home" class="is-current" aria-hidden="false"><img src="css/drawing-1.svg" alt="Wall layout drawing of the reference home" class="" aria-hidden="true"><img src="css/drawing-2.svg" alt="Room schedule drawing of the reference home" class="" aria-hidden="true"><img src="css/drawing-3.svg" alt="Furniture plan drawing of the reference home" class="" aria-hidden="true"><img src="css/drawing-4.svg" alt="Axonometric drawing of the reference home" class="" aria-hidden="true">
+</figure>
+</div>
+<div class="story-foot">
+<div class="scene-controls" aria-label="Construction stage"><button type="button" data-stage data-title="It all begins with |the plot." data-description="A 41 × 46 ft site, measured from boundary to boundary. A three-foot setback frames the buildable area." aria-pressed="true"><small>01</small> Plot</button><button type="button" data-stage data-title="Wall by wall, |it takes shape." data-description="Follow the perimeter and interior partitions. Doorways connect the rooms and windows open the exterior walls." aria-pressed="false"><small>02</small> Structure</button><button type="button" data-stage data-title="Spaces shaped |for living." data-description="Living, kitchen and bedroom zones take their places. The editor checks room sizes against its catalog of NBC-based minimums and design defaults." aria-pressed="false"><small>03</small> Rooms</button><button type="button" data-stage data-title="Finished down to |every detail." data-description="Beds, seating and fixtures are drawn in place. Dashed outlines show illustrative three-foot clearance zones." aria-pressed="false"><small>04</small> Furnish</button><button type="button" data-stage data-title="The keys |are yours." data-description="This sample passes all six geometric checks. Explore the furnished cutaway, then open the studio to design your own." aria-pressed="false"><small>05</small> Validate</button><button type="button" data-motion>Play animation</button>
+</div>
+<div class="story-map"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 41 46" role="img" aria-label="Progressive room overview"><rect x="3" y="3" width="11" height="11" data-map-room="0"/><rect x="14" y="3" width="4.5" height="8" data-map-room="1"/><rect x="18.5" y="3" width="9.5" height="11" data-map-room="2"/><rect x="28" y="3" width="10" height="11" data-map-room="3"/><rect x="3" y="14" width="35" height="4" data-map-room="4"/><rect x="3" y="18" width="15" height="13" data-map-room="5"/><rect x="18" y="18" width="6" height="8" data-map-room="6"/><rect x="24" y="18" width="14" height="10" data-map-room="7"/><rect x="21" y="28" width="17" height="9" data-map-room="8"/><rect x="11" y="31" width="10" height="12" data-map-room="9"/><rect x="21" y="37" width="17" height="6" data-map-room="10"/></svg><span>Plan index<br>T100</span>
+</div>
+</div>
+</div>
+</section>
     <section class="hero section-wrap">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> A better way to plan home</div>
-        <h1>Design your dream home, <span class="serif-accent">the smarter way.</span></h1>
-        <p class="hero-lede">Create, customize and validate your home floor plans with intelligent design assistance. Your ideas, thoughtfully brought to life.</p>
-        <div class="hero-actions"><a class="btn btn-dark" href="requirements.html">Start designing <span>↗</span></a><a class="btn btn-outline" href="#templates"><span class="play-icon" aria-hidden="true">⌕</span> Explore templates</a></div><p class="hero-free-note"><span aria-hidden="true">✓</span> Free to try · No sign-up needed</p>
-        <div class="hero-proof"><img src="css/plan.svg" width="32" height="32" alt=""><div><strong>Made for your next chapter</strong><small>Thoughtful plans start here</small></div></div>
+        <div class="eyebrow">Interactive study</div>
+<h2>Try the <em>floor plan editor.</em>
+</h2><p class="hero-lede">Move a room in the sample plan, then open the editor to keep working.</p>
+<div class="hero-actions"><a class="btn btn-dark" href="editor.html">Start designing <span>↗</span></a><a class="btn btn-outline" href="#templates"><span class="play-icon" aria-hidden="true">⌕</span> Explore templates</a>
+</div>
       </div>
-      <div class="hero-art" role="group" aria-label="Interactive floor plan demo">
-        <div class="art-wash"></div><div class="art-label"><span class="status-pulse"></span> YOUR SPACE, REIMAGINED</div>
-        <div class="plan-paper">
-          <div class="plan-topline"><span>THE GARDEN HOUSE</span><span class="demo-status" data-demo-status aria-live="polite"><i data-demo-icon aria-hidden="true">✳</i><span data-demo-text>Try it – drag a room</span></span></div>
-          <div class="mini-plan" data-demo-plan>
-            <div class="plan-room room-living"><span>Living room</span><small>18' × 14'</small><i>⌂</i></div>
-            <div class="plan-room room-kitchen"><span>Kitchen</span><small>10' × 9'</small><i>◌</i></div>
-            <div class="plan-room room-bed"><span>Bedroom</span><small>13' × 12'</small><i>▤</i></div>
-            <div class="plan-room room-bath"><span>Bath</span><small>8' × 6'</small></div>
-            <div class="plan-room room-patio"><span>Patio</span><i>✳</i></div>
-            <div class="plan-door door-one"></div><div class="plan-door door-two"></div>
-          </div>
-          <div class="plan-caption"><span>PLOT AREA · <span data-demo-area>1,248</span> SQ FT</span><span class="demo-actions"><button type="button" class="demo-reset" data-demo-reset hidden>Reset</button><button type="button" class="demo-open" data-demo-open>Open in editor <span aria-hidden="true">↗</span></button></span></div>
-        </div>
-        <div class="art-sparkle sparkle-one">✳</div><div class="art-sparkle sparkle-two">✦</div>
-      </div>
-    </section>
+      <figure class="interior-study"><img src="css/interior.jpg" alt="Sunlit living room overlooking the hills" loading="lazy"><figcaption class="art-label">YOUR SPACE, REIMAGINED</figcaption></figure>
+</section>
 
-    <section class="trust-strip section-wrap"><span>GOOD PLANS MAKE ROOM FOR LIFE</span><div class="trust-note"><span>✳</span> Design with a little more confidence</div><span>YOUR HOME, YOUR WAY</span></section>
+    <section class="trust-strip section-wrap"><span>GOOD PLANS MAKE ROOM FOR LIFE</span>
+<div class="trust-note"><span>✳</span> Design with a little more confidence</div><span>YOUR HOME, YOUR WAY</span>
+</section>
 
     <section id="features" class="section-wrap section-block">
-      <div class="section-heading"><div><div class="eyebrow">A thoughtful toolkit</div><h2>Everything you need to<br><span class="serif-accent">get it just right.</span></h2></div><p>From the first rough idea to a plan that feels like home, we make the process clear, creative and a little less overwhelming.</p></div>
+      <div class="section-heading">
+<div>
+<div class="eyebrow">The design toolkit</div>
+<h2>Everything, <em class="serif-accent">under one roof.</em>
+</h2>
+</div><p>From the first rough idea to a plan that feels like home, we make the process clear, creative and a little less overwhelming.</p>
+</div>
       <div class="feature-grid">
-        <article class="feature-card feature-sage"><div class="feature-icon">⌗</div><span class="card-number">01</span><h3>Requirements, meet the right plan.</h3><p>Find templates that fit your plot, your rooms and the way you actually live.</p><a href="requirements.html" class="text-link">Find your fit <span>↗</span></a><div class="card-lines"></div></article>
-        <article class="feature-card feature-lilac"><div class="feature-icon">⌘</div><span class="card-number">02</span><h3>A floor plan you can make yours.</h3><p>Move rooms around, fine-tune dimensions and shape every corner with ease.</p><a href="requirements.html" class="text-link">Meet the editor <span>↗</span></a></article>
-        <article class="feature-card feature-blush"><div class="feature-icon">✓</div><span class="card-number">03</span><h3>Good design, with a second opinion.</h3><p>Helpful rules catch layout issues early and offer clear, practical fixes.</p><a href="requirements.html" class="text-link">See how it works <span>↗</span></a></article>
-        <article class="feature-card feature-cream"><div class="feature-icon">✳</div><span class="card-number">04</span><h3>Suggestions that make sense.</h3><p>Understand why a change helps, then decide what feels right for your home.</p><a href="requirements.html" class="text-link">Explore suggestions <span>↗</span></a></article>
-        <article class="feature-card feature-white"><div class="feature-icon">▣</div><span class="card-number">05</span><h3>Your projects, all in one place.</h3><p>Pick up where you left off and keep every idea close at hand.</p><a href="signup.html" class="text-link">Save your work <span>↗</span></a></article>
+        <article class="feature-card feature-sage">
+<div class="feature-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M9.5 3.5v17"/></svg>
+</div><span class="card-number">01</span>
+<h3>Requirements, meet the right plan.</h3><p>Find templates that fit your plot, your rooms and the way you actually live.</p><a href="requirements.html" class="text-link">Find your fit <span>↗</span></a>
+<div class="card-lines">
+</div>
+</article>
+        <article class="feature-card feature-lilac">
+<div class="feature-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+</div><span class="card-number">02</span>
+<h3>A floor plan you can make yours.</h3><p>Move rooms around, fine-tune dimensions and shape every corner with ease.</p><a href="requirements.html" class="text-link">Meet the editor <span>↗</span></a>
+</article>
+        <article class="feature-card feature-blush">
+<div class="feature-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.5"/></svg>
+</div><span class="card-number">03</span>
+<h3>Validate before you build.</h3><p>Helpful rules catch layout issues early and offer clear, practical fixes.</p><a href="requirements.html" class="text-link">See how it works <span>↗</span></a>
+</article>
+        <article class="feature-card feature-cream">
+<div class="feature-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>
+</div><span class="card-number">04</span>
+<h3>Suggestions that make sense.</h3><p>Understand why a change helps, then decide what feels right for your home.</p><a href="requirements.html" class="text-link">Explore suggestions <span>↗</span></a>
+</article>
+        <article class="feature-card feature-white">
+<div class="feature-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+</div><span class="card-number">05</span>
+<h3>Your projects, all in one place.</h3><p>Pick up where you left off and keep every idea close at hand.</p><a href="signup.html" class="text-link">Save your work <span>↗</span></a>
+</article>
       </div>
     </section>
 
     <section id="how-it-works" class="steps-section">
-      <div class="section-wrap steps-inner"><div class="steps-intro"><div class="eyebrow">A clear path from idea to plan</div><h2>Four little steps.<br><span class="serif-accent">A big feeling of progress.</span></h2><p>No design degree needed. Just tell us what matters and we’ll help you shape the rest.</p><a class="text-link" href="requirements.html">Let’s make a plan <span>↗</span></a></div>
+      <div class="section-wrap steps-inner">
+<div class="steps-intro">
+<div class="eyebrow">A clear path from idea to plan</div>
+<h2>Four little steps.<br><em class="serif-accent">A big feeling of progress.</em>
+</h2><p>No design degree needed. Just tell us what matters and we’ll help you shape the rest.</p><a class="text-link" href="requirements.html">Let’s make a plan <span>↗</span></a>
+</div>
         <div class="steps-list">
-          <article class="step-item"><span class="step-count">01</span><div class="step-symbol">⌗</div><div><h3>Tell us what you need</h3><p>Start with your plot size and the rooms you have in mind.</p></div><span class="step-arrow">↗</span></article>
-          <article class="step-item"><span class="step-count">02</span><div class="step-symbol">▧</div><div><h3>Choose a place to begin</h3><p>Explore thoughtful 1, 2 and 3 bedroom templates.</p></div><span class="step-arrow">↗</span></article>
-          <article class="step-item"><span class="step-count">03</span><div class="step-symbol">⌘</div><div><h3>Make the layout your own</h3><p>Arrange, adjust and refine things until they feel right.</p></div><span class="step-arrow">↗</span></article>
-          <article class="step-item"><span class="step-count">04</span><div class="step-symbol">✓</div><div><h3>Check it, then feel good</h3><p>Run helpful design checks and improve your plan as you go.</p></div><span class="step-arrow">↗</span></article>
-        </div></div>
+          <article class="step-item"><span class="step-count">01</span>
+<div class="step-symbol"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M9.5 3.5v17"/></svg>
+</div>
+<div>
+<h3>Tell us what you need</h3><p>Start with your plot size and the rooms you have in mind.</p>
+</div><span class="step-arrow">↗</span>
+</article>
+          <article class="step-item"><span class="step-count">02</span>
+<div class="step-symbol"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M11 10v9.5"/></svg>
+</div>
+<div>
+<h3>Choose a place to begin</h3><p>Explore thoughtful 1, 2 and 3 bedroom templates.</p>
+</div><span class="step-arrow">↗</span>
+</article>
+          <article class="step-item"><span class="step-count">03</span>
+<div class="step-symbol"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+</div>
+<div>
+<h3>Make the layout your own</h3><p>Arrange, adjust and refine things until they feel right.</p>
+</div><span class="step-arrow">↗</span>
+</article>
+          <article class="step-item"><span class="step-count">04</span>
+<div class="step-symbol"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.5"/></svg>
+</div>
+<div>
+<h3>Check it, then feel good</h3><p>Run helpful design checks and improve your plan as you go.</p>
+</div><span class="step-arrow">↗</span>
+</article>
+        </div>
+</div>
     </section>
 
     <section id="templates" class="section-wrap section-block templates-section">
-      <div class="section-heading"><div><div class="eyebrow">A lovely place to start</div><h2>Find a layout that<br><span class="serif-accent">feels like you.</span></h2></div><a class="btn btn-outline" href="requirements.html">Explore all templates <span>↗</span></a></div>
+      <div class="section-heading">
+<div>
+<div class="eyebrow">The template collection</div>
+<h2>Find a layout that<br><em class="serif-accent">feels like you.</em>
+</h2>
+</div><a class="btn btn-outline" href="templates.html">Explore all templates <span>↗</span></a>
+</div>
       <div class="template-grid">
-        <article class="template-card"><div class="template-visual template-one"><div class="tiny-plan"><i class="tp-a">Living</i><i class="tp-b">Kitchen</i><i class="tp-c">Bedroom</i><i class="tp-d">Bath</i></div><span class="template-tag">A LITTLE SPACE, WELL USED</span></div><div class="template-info"><div><h3>The Little Nest</h3><p>1 bedroom <span>·</span> 1 bath <span>·</span> 650 sq ft</p></div><a href="requirements.html" aria-label="Explore The Little Nest">↗</a></div></article>
-        <article class="template-card"><div class="template-visual template-two"><div class="tiny-plan"><i class="tp-a">Living</i><i class="tp-b">Kitchen</i><i class="tp-c">Bedroom</i><i class="tp-d">Bedroom</i><i class="tp-e">Bath</i></div><span class="template-tag">ROOM TO GROW</span></div><div class="template-info"><div><h3>The Sunday House</h3><p>2 bedrooms <span>·</span> 2 baths <span>·</span> 980 sq ft</p></div><a href="requirements.html" aria-label="Explore The Sunday House">↗</a></div></article>
-        <article class="template-card"><div class="template-visual template-three"><div class="tiny-plan"><i class="tp-a">Living</i><i class="tp-b">Kitchen</i><i class="tp-c">Bedroom</i><i class="tp-d">Bedroom</i><i class="tp-e">Bedroom</i><i class="tp-f">Bath</i></div><span class="template-tag">SPACE FOR EVERYONE</span></div><div class="template-info"><div><h3>The Open Meadow</h3><p>3 bedrooms <span>·</span> 2 baths <span>·</span> 1,320 sq ft</p></div><a href="requirements.html" aria-label="Explore The Open Meadow">↗</a></div></article>
+        <article class="template-card">
+<div class="template-visual template-one"><span class="template-preview" data-template-preview="T004"></span><span class="template-tag">A LITTLE SPACE, WELL USED</span>
+</div>
+<div class="template-info">
+<div>
+<h3>The Starter Nest</h3><p>1 bedroom <span>·</span> 1 bath <span>·</span> 480 sq ft plot</p>
+</div><a href="requirements.html" aria-label="Explore The Starter Nest">↗</a>
+</div>
+</article>
+        <article class="template-card">
+<div class="template-visual template-two"><span class="template-preview" data-template-preview="T012"></span><span class="template-tag">ROOM TO GROW</span>
+</div>
+<div class="template-info">
+<div>
+<h3>Maple Court 780</h3><p>2 bedrooms <span>·</span> 2 baths <span>·</span> 780 sq ft plot</p>
+</div><a href="requirements.html" aria-label="Explore Maple Court 780">↗</a>
+</div>
+</article>
+        <article class="template-card">
+<div class="template-visual template-three"><span class="template-preview" data-template-preview="T023"></span><span class="template-tag">SPACE FOR EVERYONE</span>
+</div>
+<div class="template-info">
+<div>
+<h3>The Sapphire 1300</h3><p>3 bedrooms <span>·</span> 3 baths <span>·</span> 1,300 sq ft plot</p>
+</div><a href="requirements.html" aria-label="Explore The Sapphire 1300">↗</a>
+</div>
+</article>
       </div>
     </section>
 
-    <section id="about" class="cta-section section-wrap"><div class="cta-leaf leaf-one">✳</div><div class="eyebrow">Your dream home starts on paper</div><h2>Ready to make room<br>for <span class="serif-accent">what matters?</span></h2><p>Bring your ideas. We’ll bring a smarter way to shape them.</p><a href="requirements.html" class="btn btn-dark">Start your first design <span>↗</span></a><div class="cta-stamp">MADE FOR<br>REAL LIFE <span>✳</span></div></section>
+    <section id="about" class="cta-section section-wrap">
+<div class="cta-leaf leaf-one">✳</div>
+<div class="eyebrow">Your dream home starts on paper</div>
+<h2>Ready to <em class="serif-accent">break ground?</em>
+</h2><p>Bring your ideas. We’ll bring a smarter way to shape them.</p><a href="requirements.html" class="btn btn-dark">Start your first design <span>↗</span></a>
+<div class="cta-stamp">MADE FOR<br>REAL LIFE <span>✳</span>
+</div>
+</section>
   </main>
-  <footer class="site-footer section-wrap"><a class="brand" href="index.html"><span class="brand-mark"><img src="css/plan.svg" width="24" height="24" alt=""></span><span>blueprint<span class="brand-light">designer</span></span></a><span class="footer-copy">Thoughtful homes start with thoughtful plans.</span><div class="footer-links"><a href="#features">Features</a><a href="#templates">Templates</a><a href="login.html">Log in</a><a href="signup.html">Get started</a></div><span class="copyright">© <span data-year>2026</span> Blueprint Designer</span></footer>
+  <footer class="site-footer section-wrap"><a class="brand" href="index.html"><span class="brand-mark"><img src="css/plan.svg" width="24" height="24" alt=""></span><span>blueprint<span class="brand-light">designer</span></span></a><span class="footer-copy">Thoughtful homes start with thoughtful plans.</span>
+<div class="footer-links"><a href="#features">Features</a><a href="#templates">Templates</a><a href="login.html">Log in</a><a href="signup.html">Get started</a>
+</div><span class="copyright">© <span data-year>2026</span> Blueprint Designer</span>
+<div class="closing-wordmark" aria-hidden="true">BLUEPRINT</div>
+</footer>
 </body>
 </html>

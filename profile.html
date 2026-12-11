@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><style>html{background:#0b0c0e}</style>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Your profile | Blueprint Designer</title>
+<link rel="stylesheet" href="css/styles.css">
+<script defer src="js/config.js">
+</script>
+<script defer src="js/backend.js">
+</script>
+<script defer src="js/app.js">
+</script>
+<script defer src="js/profile.js">
+</script>
+<script src="js/appearance.js">
+</script></head><body class="app-page">
+<header class="app-header"><a class="brand" href="index.html">Blueprint Designer</a>
+<nav class="app-nav"><a href="dashboard.html">Workspace</a><a href="templates.html">Templates</a>
+</nav>
+</header>
+<main class="profile-wrap">
+<h1>Your profile</h1><p id="profile-status" role="status"></p>
+<section id="guest-profile" hidden><p>Sign in to manage your profile and account.</p><a class="btn btn-dark" href="login.html">Log in</a>
+</section>
+<div id="account-settings" hidden>
+<form id="details" class="settings-card">
+<h2>Personal details</h2><label>Profile photo <span id="avatar"></span><input type="file" id="photo" accept="image/png,image/jpeg,image/webp"></label><label>Your name<input name="name" required maxlength="80"></label><label>Location<input name="location" maxlength="120" autocomplete="address-level2"></label><label>Country<input name="country" maxlength="80" autocomplete="country-name"></label><label>About yourself<textarea name="bio" maxlength="500" rows="3"></textarea></label><button class="btn btn-dark">Save changes</button>
+</form>
+<form id="email-form" class="settings-card">
+<h2>Email address</h2><label>New email<input name="email" required type="email"></label><label id="local-password" hidden>Current password<input type="password" name="password" autocomplete="current-password"></label><button class="btn btn-outline">Change email</button>
+</form>
+<section class="settings-card">
+<h2>Account</h2><button id="logout" class="btn btn-outline">Log out</button><details><summary>Delete account</summary><p>This permanently removes your account, profile and saved projects. Type DELETE to confirm.</p><input id="confirm-delete" aria-label="Type DELETE"><button type="button" class="btn btn-outline" id="delete">Delete my account</button></details>
+</section>
+</div>
+</main></body></html>

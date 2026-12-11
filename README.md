@@ -2,10 +2,10 @@
 
 Design a home floor plan in the browser. You can start from:
 - a blank plot
-- one of 13 conceptual template layouts
-- a description of the home you want: the AI architect builds layouts from it, no template needed
+- one of 113 conceptual layouts with furnished 3D cutaway previews, including 100 specification layouts and 13 original layouts
+- a description of the home you want: open **Use AI** in the editor and it builds three checked layouts, no template needed
 
-Then edit rooms, walls, doors, windows and furniture. Second Opinion checks geometry, bedroom windows, door-swing clearance, and bathroom access. The repair engine can offer fixes for the six core geometry and access checks. You can also see the plan in 3D and get a rough cost.
+Then edit rooms, walls, doors, windows and furniture with 3D-style tiles. **Validate plan** (right-hand tab) runs the six core checks (A–F), and the repair engine can offer fixes. You can walk through the house in 3D, download a PDF sheet and get a rough cost.
 
 ## Run it
 There is no build step.
@@ -33,7 +33,7 @@ Guests can still try everything. When they sign up, their guest design moves int
 | `js/app.js` | Accounts, guest mode, dashboard, requirements, blank-plan start, template page, home-page demo |
 | `js/catalog.js` | Room types, **`ROOM_MINIMUMS`** (NBC 2016 minimum sizes), furniture, auto-furnish rules |
 | `js/plan-core.js` | The plan engine: geometry, wall sections, doors/windows, the **six checks**, wall editing, the **repair engine** |
-| `js/templates.js` | 13 template layouts as structured data, with fitting and ranking |
+| `js/templates.js`, `js/template-layouts.js` | Structured floor plans, fitting and ranking |
 | `js/ai.js` | AI architect: requirement brief, layout search, chat commands, explanations, cost, the optional Qwen connection |
 | `js/editor.js` | The editor page, including the error assistant |
 | `js/view3d.js` | 3D view (canvas, no libraries) |

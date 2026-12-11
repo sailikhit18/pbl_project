@@ -1,8 +1,8 @@
-const CACHE = "blueprint-designer-offline-v1";
+const CACHE = "blueprint-designer-offline-v7";
 const URLS = [
   "index.html","dashboard.html","requirements.html","templates.html","editor.html","login.html","signup.html",
-  "css/styles.css","css/plan.svg","js/app.js","js/catalog.js","js/plan-core.js","js/plan-files.js",
-  "js/editor.js","js/templates.js","js/ai.js","js/view3d.js","js/backend.js","js/config.js"
+  "profile.html","css/drawing-0.svg","css/drawing-1.svg","css/drawing-2.svg","css/drawing-3.svg","css/drawing-4.svg","css/hillside.jpg","css/interior.jpg","css/base.css","css/studio.css","css/stage-0.jpg","css/stage-1.jpg","css/stage-2.jpg","js/profile.js","js/appearance.js","js/view3d-legacy.js","css/styles.css","css/plan.svg","js/app.js","js/catalog.js","js/plan-core.js","js/plan-files.js",
+  "js/editor.js","js/template-layouts.js","js/iso-icons.js","js/templates.js","js/ai.js","js/view3d.js","js/backend.js","js/config.js"
 ];
 const assets = new Set(URLS.map((url) => new URL(url,self.registration.scope).pathname));
 self.addEventListener("install", (event) => {

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const K = window.BPCore, C = window.BPCatalog;
-  const swingKinds = new Set(["door", "double-door", "entrance"]);
+  const swingKinds = new Set(["door", "double-door", "entrance", "french-door", "service-door"]);
   const palette = { bedroom:"#e8e1ed", bathroom:"#deebea", kitchen:"#f0e7d6", living:"#e2ebdc", dining:"#efe6d3", work:"#e3e6f0", utility:"#ecebe3", circulation:"#f6f4ec", leisure:"#f1e3e3", outdoor:"#dce8d5", garage:"#e9e8df" };
   const escape = (value) => String(value).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"})[c]);
   const theme = (blueprint) => blueprint
@@ -11,7 +11,7 @@
 
   function doorLeaves(o) {
     if (!swingKinds.has(o.kind)) return [];
-    if (o.kind === "double-door") return [[0, 1, o.width / 2], [o.width, -1, o.width / 2]];
+    if (o.kind === "double-door" || o.kind === "french-door") return [[0, 1, o.width / 2], [o.width, -1, o.width / 2]];
     return o.swing === "right" ? [[o.width, -1, o.width]] : [[0, 1, o.width]];
   }
 
@@ -25,59 +25,6 @@
     return [[-f.w,-f.h],[f.w,-f.h],[f.w,f.h],[-f.w,f.h]].map(([x,y]) =>
       [f.x + (f.w + x*cos-y*sin)/2, f.y + (f.h + x*sin+y*cos)/2]);
   }
-  function swingSectors(room, o) {
-    const {a, line, orient} = K.openingSegment(room,o);
-    const normal = swingNormal(o);
-    const point = (along, depth) => orient === "h" ? [a+along,line+depth*normal] : [line-depth*normal,a+along];
-    return doorLeaves(o).map(([hinge, direction, radius]) => [
-      point(hinge,0),
-      ...Array.from({length:17}, (_,i) => point(hinge + direction*radius*Math.cos(i*Math.PI/32),radius*Math.sin(i*Math.PI/32)))
-    ]);
-  }
-  function polygonsOverlap(a,b) {
-    return [a,b].every((polygon) => polygon.every(([x,y],i) => {
-      const [nextX,nextY] = polygon[(i+1)%polygon.length];
-      const project = ([px,py]) => px*(nextY-y)-py*(nextX-x);
-      const p = a.map(project), q = b.map(project);
-      return Math.min(Math.max(...p),Math.max(...q))-Math.max(Math.min(...p),Math.min(...q)) > 1e-7;
-    }));
-  }
-  function secondOpinion(project) {
-    const rooms = project.rooms;
-    const fixtures = project.furniture.filter((f) => f.kind !== "rug").map((f) => [f,fixtureCorners(f)]);
-    const collisions = [], windows = [], privacy = [];
-    const item = (room, text, fixture) => ({room:room.id,text,bad:true,fixture});
-    for (const room of rooms) {
-      if (C.categoryOf(room) === "bedroom" && !room.openings.some((o) => {
-        const placement = K.openingPlacement(rooms,room,o);
-        return K.isWindow(o.kind) && placement.outside && placement.within;
-      })) windows.push(item(room,room.name + " needs an exterior window."));
-      for (const opening of room.openings) {
-        const sectors = swingSectors(room,opening);
-        for (const [fixture,corners] of fixtures) {
-          if (sectors.some((s) => polygonsOverlap(s,corners))) {
-            collisions.push(item(room,room.name + " · " + C.OPENING_TYPES[opening.kind].label + " hits " + (C.FURNITURE_BY_ID[fixture.kind]?.label || "a fixture") + ".",fixture.id));
-          }
-        }
-      }
-    }
-    for (const {a,b} of K.passageLinks(rooms)) {
-      if (!b) continue;
-      const bath = [a,b].find((room) => C.categoryOf(room) === "bathroom");
-      const food = [a,b].find((room) => ["kitchen","dining"].includes(C.categoryOf(room)));
-      if (bath && food) privacy.push(item(bath,bath.name + " opens directly into " + food.name + "."));
-    }
-    const rule = (id,name,items,pass,threshold) => ({
-      id,name,items,status:items.length ? "fail" : "pass",detail:items.length ? threshold : pass,
-      threshold:"",offenders:[...new Set(items.map((entry) => entry.room))]
-    });
-    return [
-      rule("G","Clear door swings",collisions,"Every hinged door has a clear swing.","Move the marked furniture or flip the door swing."),
-      rule("H","Exterior bedroom windows",windows,"Every bedroom has an exterior window.","Place a standard or bay window on an exposed bedroom wall."),
-      rule("I","Bathroom access",privacy,"Bathrooms have no direct opening into a kitchen or dining room.","Use a hall or other intervening space for bathroom access.")
-    ];
-  }
-
   function openingGraphics(room, o, colors) {
     const {a, line, orient} = K.openingSegment(room, o);
     const w = o.width;
@@ -88,7 +35,8 @@
     if (K.isWindow(o.kind)) marks = o.kind === "bay-window"
       ? '<path stroke="'+colors.glass+'" d="M0 0l'+w/4+' -0.8h'+w/2+'l'+w/4+' 0.8M0 0h'+w+'"/>'
       : '<path stroke="'+colors.glass+'" d="M0 -.13h'+w+'M0 .13h'+w+'"/>';
-    if (o.kind === "sliding-door") marks = '<path d="M0 -.12h'+w*.65+'M'+w*.35+' .12h'+w*.65+'"/>';
+    if (o.kind === "sliding-door" || o.kind === "pocket-door") marks = '<path d="M0 -.12h'+w*.65+'M'+w*.35+' .12h'+w*.65+'"/>';
+    if (o.kind === "bi-fold-door") marks = '<path d="M0 0l'+w/4+' .35 '+w/4+' -.35 '+w/4+' .35 '+w/4+' -.35"/>';
     return '<g transform="translate('+(orient === "h" ? a+" "+line : line+" "+a)+')'+rotation+reverse+'" fill="none" stroke="'+colors.ink+'" stroke-width=".10"><path d="M0 0h'+w+'" stroke="'+colors.paper+'" stroke-width=".9"/><path d="M0 -.45v.9M'+w+' -.45v.9"/>'+marks+'</g>';
   }
 
@@ -130,28 +78,102 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function pdfFromJPEG(bytes, width, height) {
-    const w = width * Math.min(540 / width, 740 / height);
-    const h = height * w / width;
-    const draw = "q\n"+w+" 0 0 "+h+" 36 36 cm\n/Plan Do\nQ\n";
+  /* A4 landscape drawing sheet: title block, the plan, a room schedule and the design-check results.
+   * Built directly as PDF (no libraries): Helvetica text, vector boxes, and the plan as a JPEG image. */
+  function pdfSheet(project, bytes, imgW, imgH) {
+    const PW = 842, PH = 595, M = 30;
+    const plain = (t) => String(t ?? "").replace(/[×✕]/g, "x").replace(/[–—]/g, "-").replace(/[‘’′]/g, "'").replace(/[“”″]/g, '"').replace(/·/g, "-").replace(/≥/g, ">=")
+      .normalize("NFKD").replace(/[^\x20-\x7e]/g, "");
+    const esc = (t) => t.replace(/([\\()])/g, "\\$1");
+    // Helvetica / Helvetica-Bold character widths (per 1000 em, ASCII 32–126) so right-aligned columns line up exactly
+    const HW = "278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584".split(" ").map(Number), HB = "278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584".split(" ").map(Number);
+    const widthOf = (t, size, bold) => [...t].reduce((sum, ch) => sum + ((bold ? HB : HW)[ch.charCodeAt(0) - 32] || 556), 0) * size / 1000;
+    const ops = [];
+    const rgb = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3)).join(" ");
+    const rect = (x, y, w, h, fill, stroke) => { ops.push(`${fill ? rgb(fill) + " rg " : ""}${stroke ? rgb(stroke) + " RG 0.6 w " : ""}${x} ${PH - y - h} ${w} ${h} re ${fill && stroke ? "B" : fill ? "f" : "S"}`); };
+    const text = (x, y, t, size = 9, bold = false, color = "#303b33", align = "left") => {
+      const p = plain(t);
+      const width = widthOf(p, size, bold);
+      const tx = align === "right" ? x - width : align === "center" ? x - width / 2 : x;
+      ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf ${rgb(color)} rg ${tx.toFixed(2)} ${(PH - y).toFixed(2)} Td (${esc(p)}) Tj ET`);
+    };
+    const line = (x1, y1, x2, y2, color = "#d9d6cc", w = 0.6) => ops.push(`${rgb(color)} RG ${w} w ${x1} ${PH - y1} m ${x2} ${PH - y2} l S`);
+    const rules = K.validate(project);
+    const req = project.requirements;
+    const rooms = project.rooms.map(K.normalizeRoom);
+    const areaOf = (r) => r.w * r.h * K.CELL_AREA;
+    const built = rooms.filter((r) => !C.subtypeOf(r).outdoor).reduce((s, r) => s + areaOf(r), 0);
+    const plotArea = req.width * req.length;
+    const date = new Date().toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+
+    // frame + title band
+    rect(M - 10, M - 10, PW - 2 * M + 20, PH - 2 * M + 20, null, "#4b5c50");
+    rect(M - 10, M - 10, PW - 2 * M + 20, 52, "#4b5c50");
+    text(M + 4, M + 14, "BLUEPRINT DESIGNER - FLOOR PLAN", 7.5, true, "#dfe8dc");
+    text(M + 4, M + 33, project.title || "Floor plan", 17, true, "#ffffff");
+    text(PW - M - 4, M + 14, date, 8, false, "#dfe8dc", "right");
+    text(PW - M - 4, M + 33, `Plot ${req.width} x ${req.length} ft  -  ${rooms.length} rooms`, 10, true, "#ffffff", "right");
+
+    // plan image (left)
+    const box = { x: M, y: M + 56, w: 540, h: PH - 2 * M - 76 };
+    rect(box.x, box.y, box.w, box.h, "#fbfaf6", "#e2dfd5");
+    const s = Math.min((box.w - 16) / imgW, (box.h - 16) / imgH);
+    const dw = imgW * s, dh = imgH * s, dx = box.x + (box.w - dw) / 2, dy = box.y + (box.h - dh) / 2;
+    ops.push(`q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${dx.toFixed(2)} ${(PH - dy - dh).toFixed(2)} cm /Plan Do Q`);
+
+    // right column
+    const cx = box.x + box.w + 16, cw = PW - M - cx;
+    let y = box.y + 4;
+    text(cx, y + 8, "ROOM SCHEDULE", 8, true, "#4b5c50"); y += 16;
+    text(cx, y + 6, "Room", 7, true, "#7a847b"); text(cx + cw - 58, y + 6, "Size (ft)", 7, true, "#7a847b", "right"); text(cx + cw, y + 6, "Area (sq ft)", 7, true, "#7a847b", "right");
+    y += 10; line(cx, y, cx + cw, y);
+    const maxRows = Math.min(rooms.length, 17);
+    rooms.slice(0, maxRows).forEach((r, i) => {
+      y += 12;
+      if (i % 2 === 0) rect(cx - 2, y - 9, cw + 4, 12, "#f3f1ea");
+      const name = r.name.length > 24 ? r.name.slice(0, 23) + "." : r.name;
+      text(cx, y, name, 8);
+      text(cx + cw - 58, y, `${r.w * K.FT} x ${r.h * K.FT}`, 8, false, "#303b33", "right");
+      text(cx + cw, y, String(areaOf(r)), 8, false, "#303b33", "right");
+    });
+    if (rooms.length > maxRows) { y += 12; text(cx, y, `+ ${rooms.length - maxRows} more rooms`, 7.5, false, "#7a847b"); }
+    y += 8; line(cx, y, cx + cw, y, "#4b5c50", 0.8);
+    y += 13; text(cx, y, "Built-up area", 8, true); text(cx + cw, y, `${built.toLocaleString("en-US")} sq ft`, 8, true, "#303b33", "right");
+    y += 12; text(cx, y, "Plot area", 8); text(cx + cw, y, `${plotArea.toLocaleString("en-US")} sq ft`, 8, false, "#303b33", "right");
+    y += 12; text(cx, y, "Coverage", 8); text(cx + cw, y, `${plotArea ? Math.round((built / plotArea) * 100) : 0}%`, 8, false, "#303b33", "right");
+
+    y += 24;
+    const passes = rules.filter((r) => r.status === "pass").length;
+    text(cx, y, "DESIGN CHECKS", 8, true, "#4b5c50"); text(cx + cw, y, `${passes}/${rules.length} pass`, 8, true, passes === rules.length ? "#3f7a43" : "#a5493a", "right");
+    rules.forEach((r) => {
+      y += 13;
+      const ok = r.status === "pass";
+      rect(cx, y - 8, 22, 10, ok ? "#e0eedd" : "#f6e1dc");
+      text(cx + 11, y - 0.5, ok ? "PASS" : "FAIL", 5.5, true, ok ? "#3f7a43" : "#a5493a", "center");
+      text(cx + 28, y, `${r.id}  ${r.name}`, 8);
+    });
+
+    // footer
+    line(M, PH - M - 14, PW - M, PH - M - 14);
+    text(M, PH - M - 3, "All dimensions in feet - 1 grid cell = 2 ft x 2 ft. Conceptual plan for early design; not for construction.", 7, false, "#7a847b");
+    text(PW - M, PH - M - 3, `Generated by Blueprint Designer - ${date}`, 7, false, "#7a847b", "right");
+
+    const content = ops.join("\n");
     const parts = ["%PDF-1.4\n"];
     const offsets = [0];
     let length = parts[0].length;
-    const append = (part) => { parts.push(part); length += part.length; };
-    const object = (...segments) => {
-      offsets.push(length);
-      append((offsets.length - 1)+" 0 obj\n");
-      segments.forEach(append);
-      append("\nendobj\n");
-    };
+    const append = (part) => { parts.push(part); length += typeof part === "string" ? part.length : part.byteLength; };
+    const object = (...segments) => { offsets.push(length); append((offsets.length - 1) + " 0 obj\n"); segments.forEach(append); append("\nendobj\n"); };
     object("<< /Type /Catalog /Pages 2 0 R >>");
     object("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-    object("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+(w+72)+" "+(h+72)+"] /Resources << /XObject << /Plan 4 0 R >> >> /Contents 5 0 R >>");
-    object("<< /Type /XObject /Subtype /Image /Width "+width+" /Height "+height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+bytes.length+" >>\nstream\n", bytes, "\nendstream");
-    object("<< /Length "+draw.length+" >>\nstream\n", draw, "endstream");
+    object(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Plan 4 0 R >> /Font << /F1 6 0 R /F2 7 0 R >> >> /Contents 5 0 R >>`);
+    object("<< /Type /XObject /Subtype /Image /Width " + imgW + " /Height " + imgH + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + bytes.length + " >>\nstream\n", bytes, "\nendstream");
+    object("<< /Length " + content.length + " >>\nstream\n", content, "\nendstream");
+    object("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    object("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
     const xref = length;
-    append("xref\n0 6\n0000000000 65535 f \n"+offsets.slice(1).map((n) => String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
-    return new Blob(parts, {type:"application/pdf"});
+    append("xref\n0 8\n0000000000 65535 f \n" + offsets.slice(1).map((n) => String(n).padStart(10, "0") + " 00000 n \n").join("") + "trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+    return new Blob(parts, { type: "application/pdf" });
   }
 
   async function exportPlan(project, format, options) {
@@ -174,7 +196,7 @@
       canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, format === "PDF" ? "image/jpeg" : "image/png", .95));
       if (!blob) throw new Error("Could not render the plan.");
-      const result = format === "PDF" ? pdfFromJPEG(new Uint8Array(await blob.arrayBuffer()),canvas.width,canvas.height) : blob;
+      const result = format === "PDF" ? pdfSheet(project, new Uint8Array(await blob.arrayBuffer()), canvas.width, canvas.height) : blob;
       download(result, filename+"."+format.toLowerCase());
     } finally { URL.revokeObjectURL(url); }
   }
@@ -196,5 +218,5 @@
     return {title:value.title.trim().slice(0,60) || "Imported plan", rooms, furniture, requirements:sanitizeRequirements(value.requirements), plot:K.plotDefaults(value.plot), version:3, template:"imported"};
   }
 
-  window.BPPlanFiles = {secondOpinion, fixtureCorners,doorLeaves, openingGraphics, furnitureShape, theme, exportPlan, importPlan};
+  window.BPPlanFiles = {fixtureCorners,doorLeaves, openingGraphics, furnitureShape, theme, exportPlan, importPlan};
 })();
